@@ -165,7 +165,7 @@ test('停止导出后已完成的对话照常打包；导出中点击悬浮球�
     assert.ok(!result.find(/Title c/));
     assert.ok(!api.detailRequests().includes('c'));
     const report = await result.json('export-error-report.json');
-    assert.match(report.stopped_reason, /取消/);
+    assert.equal(report.stopped_reason, 'Export cancelled');
     env.close();
 });
 

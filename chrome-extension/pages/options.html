@@ -1,41 +1,41 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en" data-i18n-title="options_page_title">
 <head>
     <meta charset="utf-8">
-    <title>ChatGPT Exporter 设置</title>
+    <title>ChatGPT Exporter Settings</title>
     <link rel="stylesheet" href="../styles/options.css">
 </head>
 <body>
     <main>
-        <h1>导出与提醒设置</h1>
+        <h1 data-i18n="options_heading">Export &amp; Reminder Settings</h1>
         <form id="settings-form">
             <section>
-                <label for="frequency">提醒频率</label>
+                <label for="frequency" data-i18n="options_frequency_label">Reminder frequency</label>
                 <select id="frequency" name="frequency">
-                    <option value="off">关闭</option>
-                    <option value="daily">每天</option>
-                    <option value="weekly">每周</option>
+                    <option value="off" data-i18n="options_frequency_off">Off</option>
+                    <option value="daily" data-i18n="options_frequency_daily">Daily</option>
+                    <option value="weekly" data-i18n="options_frequency_weekly">Weekly</option>
                 </select>
             </section>
             <section id="time-section">
-                <label for="timeOfDay">提醒时间</label>
+                <label for="timeOfDay" data-i18n="options_time_label">Reminder time</label>
                 <input type="time" id="timeOfDay" name="timeOfDay" value="09:00">
             </section>
             <section id="weekday-section">
-                <label for="weekday">提醒日（周模式）</label>
+                <label for="weekday" data-i18n="options_weekday_label">Reminder day (weekly)</label>
                 <select id="weekday" name="weekday">
-                    <option value="1">周一</option>
-                    <option value="2">周二</option>
-                    <option value="3">周三</option>
-                    <option value="4">周四</option>
-                    <option value="5">周五</option>
-                    <option value="6">周六</option>
-                    <option value="0">周日</option>
+                    <option value="1" data-i18n="options_weekday_mon">Monday</option>
+                    <option value="2" data-i18n="options_weekday_tue">Tuesday</option>
+                    <option value="3" data-i18n="options_weekday_wed">Wednesday</option>
+                    <option value="4" data-i18n="options_weekday_thu">Thursday</option>
+                    <option value="5" data-i18n="options_weekday_fri">Friday</option>
+                    <option value="6" data-i18n="options_weekday_sat">Saturday</option>
+                    <option value="0" data-i18n="options_weekday_sun">Sunday</option>
                 </select>
             </section>
             <div class="form-actions">
-                <button type="submit">保存设置</button>
-                <button type="button" id="reset-btn" class="ghost">恢复默认</button>
+                <button type="submit" data-i18n="options_save_btn">Save settings</button>
+                <button type="button" id="reset-btn" class="ghost" data-i18n="options_reset_btn">Reset to defaults</button>
             </div>
             <p id="save-state" role="status"></p>
         </form>
@@ -43,4 +43,3 @@
     <script type="module" src="options.js"></script>
 </body>
 </html>
-

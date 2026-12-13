@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         ChatGPT Universal Exporter (Markdown Support)
-// @version      1.6.0
+// @version      1.7.0
 // @description  Export ChatGPT conversations with visible uploads and generated files as JSON+Markdown ZIP backups.
 // @author       huhu
 // @match        https://chatgpt.com/*
@@ -17,6 +17,176 @@
 
 (function () {
     'use strict';
+
+    // --- 多语言词典与运行时（由 locales/*.json 经 scripts/build.mjs 自动同步） ---
+    // @build:locales-start
+    const LOCALE_META = {"en":{"name":"English","short":"EN"},"zh-CN":{"name":"简体中文","short":"中文"},"de":{"name":"Deutsch","short":"DE"}};
+    const LOCALES = {
+        "en": {"lang.label":"Language","lang.auto":"Auto ({language})","common.close":"Close","common.back":"Back","common.all":"All","common.loading":"Loading…","common.unknown":"Unknown","common.listSeparator":", ","fab.tooltip":"ChatGPT Exporter v{version} · Click to export · Drag to move · Right-click to reset","fab.ariaLabel":"ChatGPT Exporter: Export conversations","fab.positionReset":"Position reset","space.personal":"Personal","space.project":"Projects","space.team":"Team","space.personalFull":"Personal space","space.projectFull":"Project space","space.teamFull":"Team space","dialog.title":"Export conversations","dialog.scopeAria":"Export scope","dialog.workspaceLabel":"Workspace","dialog.workspacePlaceholder":"Not detected — paste workspace ID","dialog.workspaceRequired":"Please enter a workspace ID.","dialog.includeAttachments":"Include attachments","dialog.incremental":"Only export changed conversations","dialog.selectConversations":"Select chats","dialog.exportAll":"Export all","history.empty":"No export history yet — all chats will be exported","history.workspaceHint":"Enter a workspace ID to check its export history","history.recorded":{"one":"{count} conversation recorded","other":"{count} conversations recorded"},"history.recordedWithDate":{"one":"{count} conversation recorded · Last export {date}","other":"{count} conversations recorded · Last export {date}"},"history.clear":"Clear","history.confirmClear":"Clearing export history will re-export all conversations in this space on the next incremental export. Clear history?","picker.title":"Select conversations","picker.searchPlaceholder":"Search by title, project, or ID","picker.searchAria":"Search conversations","picker.startDateAria":"Start date","picker.dateRangeTo":"to","picker.endDateAria":"End date","picker.selectAll":"Select all","picker.clearSelection":"Clear","picker.export":"Export","picker.exportCount":"Export ({count})","picker.discardSelection":{"one":"Closing will discard {count} selected conversation. Close anyway?","other":"Closing will discard {count} selected conversations. Close anyway?"},"picker.loadError":"Loading failed: {error}","picker.total":{"one":"{count} conversation","other":"{count} conversations"},"picker.filteredTotal":"{filtered} / {total} conversations","picker.selectedCount":"{count} selected","picker.partialProjectsTag":"Some projects failed to load","picker.listFailed":"Could not load the conversation list.","picker.empty":"No conversations here yet.","picker.noMatches":"No matching conversations.","picker.showMore":"Show {count} more","picker.incompleteProjects":"Failed or incomplete: {names}. Some project conversations may be missing (see console for details).","picker.statusNew":"Not exported","picker.statusUpdated":"Updated","picker.dateCreatedTooltip":"Created {date}","picker.dateUpdatedTooltip":"Updated {date}","filter.createdAt":"Created","filter.updatedAt":"Updated","filter.anyTime":"Any time","filter.last7":"Last 7 days","filter.last30":"Last 30 days","filter.last90":"Last 90 days","filter.thisYear":"This year","filter.custom":"Custom","filter.sort":"Sort","sort.updateDesc":"Recently updated","sort.createDesc":"Newest first","sort.createAsc":"Oldest first","filter.scope":"Scope","filter.inProjects":"In projects","filter.outsideProjects":"Outside projects","filter.status":"Status","filter.active":"Active","filter.archived":"Archived","filter.exportStatus":"Export status","filter.changed":"New or updated","filter.exported":"Exported","chat.untitled":"Untitled Conversation","chat.fallbackTitle":"Conversation","project.untitled":"Untitled Project","project.list":"Project list","project.quoted":"“{project}”","progress.exporting":"Exporting","progress.packing":"Packaging","progress.packingZip":"Packaging ZIP","progress.packingZipPercent":"Packaging ZIP ({percent}%)","progress.stop":"Stop","progress.stopping":"Stopping…","progress.loadingChats":"Loading conversation list…","progress.loadingChatsCount":"Loading conversation list ({count} found)","progress.loadingProjects":"Loading project list…","progress.loadingProjectCount":"Loading project “{project}” ({count} found)","progress.rateLimitRetry":"Rate limited — retrying in {seconds}s…","export.alreadyRunning":"An export is already in progress. You can stop it in the bottom-right panel.","export.cannotStart":"Unable to start export","export.completed":"Export complete","export.completedWithErrors":"Export completed with errors","export.stopped":"Export stopped","export.failed":"Export failed","export.cancelled":"Export cancelled","export.noChanges":"No conversations to export","export.noChats":"No conversations found","status.done":"Done","status.partial":"Partial","status.error":"Error","status.cancelled":"Cancelled","summary.exported":{"one":"Exported {count} conversation.","other":"Exported {count} conversations."},"summary.stoppedWithZip":"Export stopped early; the ZIP only includes conversations exported before stopping. Reason: {reason}","summary.stoppedNoZip":"Export stopped early. Reason: {reason}","summary.outcomes":"Succeeded: {success}, partial (JSON saved, Markdown or attachments missing): {partial}, failed: {failed}.","summary.listFailures":{"one":"{count} list request failed; some project conversations may be missing.","other":"{count} list requests failed; some project conversations may be missing."},"summary.listFailuresConsole":{"one":"{count} list request failed. See the console for details.","other":"{count} list requests failed. See the console for details."},"summary.skippedUnchanged":{"one":"Incremental export: skipped {count} unchanged conversation.","other":"Incremental export: skipped {count} unchanged conversations."},"summary.unchangedNoZip":{"one":"{count} conversation is unchanged since the last export. No ZIP was created.","other":"{count} conversations are unchanged since the last export. No ZIP was created."},"summary.noChats":"No exportable conversations were found.","summary.reportHint":"See export-error-report.json inside the ZIP for details.","summary.noZipDetails":"No conversations were exported, so no ZIP was created. See the console for details.","summary.cancelledNoZip":"No conversations were exported yet, so no ZIP was created.","summary.attachments":"Attachments: {detected} detected, {downloaded} downloaded, {failed} failed.","summary.fatalError":"{error}\nSee the console for details (F12 → Console).","error.cancelled":"Export cancelled","error.tokenMissing":"Unable to get Access Token. Refresh the page or open any conversation and try again.","error.deviceIdMissing":"Unable to read oai-device-id. Make sure you are signed in and refresh the page.","error.httpRateLimit":"{action}: API rate limit (429) persists after retries. Wait a few minutes and try again, or export fewer conversations at once.","error.httpUnauthorized":"{action}: session expired (401). Refresh the page and try again.","error.httpStatus":"{action} ({status})","error.previewFallback":{"one":"{error}; fell back to {count} preview chat from the sidebar","other":"{error}; fell back to {count} preview chats from the sidebar"},"action.request":"Request failed","action.metadata":"Attachment metadata request","action.projects":"Failed to load project list","action.chats":"Failed to load conversation list","action.projectChats":"Failed to load conversations for project “{project}”","action.chatDetails":"Failed to load conversation ({id})"},
+        "zh-CN": {"lang.label":"语言","lang.auto":"跟随浏览器（{language}）","common.close":"关闭","common.back":"返回","common.all":"全部","common.loading":"正在加载…","common.unknown":"未知","common.listSeparator":"、","fab.tooltip":"ChatGPT Exporter v{version} · 点击导出 · 拖动移动 · 右键重置位置","fab.ariaLabel":"ChatGPT Exporter：导出对话","fab.positionReset":"已重置位置","space.personal":"个人","space.project":"项目","space.team":"团队","space.personalFull":"个人空间","space.projectFull":"项目空间","space.teamFull":"团队空间","dialog.title":"导出对话","dialog.scopeAria":"导出范围","dialog.workspaceLabel":"工作区","dialog.workspacePlaceholder":"没有检测到，请粘贴工作区 ID","dialog.workspaceRequired":"请填写工作区 ID","dialog.includeAttachments":"包含附件","dialog.incremental":"仅导出有变化的对话","dialog.selectConversations":"选择对话","dialog.exportAll":"导出全部","history.empty":"还没有导出记录，这次会导出全部对话","history.workspaceHint":"填写工作区 ID 后按该工作区的记录判断","history.recorded":{"other":"已记录 {count} 个对话"},"history.recordedWithDate":{"other":"已记录 {count} 个对话 · 上次导出 {date}"},"history.clear":"清除","history.confirmClear":"清除后，下一次增量导出会重新导出这个空间的全部对话。确定清除吗？","picker.title":"选择对话","picker.searchPlaceholder":"搜索标题、项目或 ID","picker.searchAria":"搜索对话","picker.startDateAria":"开始日期","picker.dateRangeTo":"至","picker.endDateAria":"结束日期","picker.selectAll":"全选","picker.clearSelection":"清除选择","picker.export":"导出","picker.exportCount":"导出 {count} 个","picker.discardSelection":{"other":"关闭后会丢失已选的 {count} 个对话，确定关闭吗？"},"picker.loadError":"加载失败：{error}","picker.total":{"other":"{count} 个对话"},"picker.filteredTotal":"{filtered} / {total} 个对话","picker.selectedCount":"已选 {count}","picker.partialProjectsTag":"部分项目未能读取","picker.listFailed":"对话列表加载失败。","picker.empty":"这里还没有对话","picker.noMatches":"没有匹配的对话","picker.showMore":"再显示 {count} 个","picker.incompleteProjects":"{names}读取失败或不完整，列表可能缺少部分项目对话（详情见控制台）","picker.statusNew":"未导出","picker.statusUpdated":"有更新","picker.dateCreatedTooltip":"创建于 {date}","picker.dateUpdatedTooltip":"更新于 {date}","filter.createdAt":"创建于","filter.updatedAt":"更新于","filter.anyTime":"不限","filter.last7":"最近 7 天","filter.last30":"最近 30 天","filter.last90":"最近 90 天","filter.thisYear":"今年","filter.custom":"自定义","filter.sort":"排序","sort.updateDesc":"最近更新","sort.createDesc":"最近创建","sort.createAsc":"最早创建","filter.scope":"范围","filter.inProjects":"项目内","filter.outsideProjects":"项目外","filter.status":"状态","filter.active":"未归档","filter.archived":"已归档","filter.exportStatus":"导出状态","filter.changed":"有变化","filter.exported":"已导出","chat.untitled":"未命名对话","chat.fallbackTitle":"对话","project.untitled":"未命名项目","project.list":"项目列表","project.quoted":"「{project}」","progress.exporting":"正在导出","progress.packing":"正在打包","progress.packingZip":"正在打包 ZIP","progress.packingZipPercent":"正在打包 ZIP ({percent}%)","progress.stop":"停止","progress.stopping":"正在停止…","progress.loadingChats":"正在读取对话列表…","progress.loadingChatsCount":"正在读取对话列表，已找到 {count} 个","progress.loadingProjects":"正在读取项目列表…","progress.loadingProjectCount":"正在读取项目「{project}」，已找到 {count} 个","progress.rateLimitRetry":"接口限流，{seconds} 秒后重试…","export.alreadyRunning":"已有导出任务正在进行，可以在右下角的面板中停止。","export.cannotStart":"无法开始导出","export.completed":"导出完成","export.completedWithErrors":"导出完成，部分内容失败","export.stopped":"导出已停止","export.failed":"导出失败","export.cancelled":"已取消导出","export.noChanges":"没有需要导出的对话","export.noChats":"没有找到对话","status.done":"完成","status.partial":"部分完成","status.error":"出错","status.cancelled":"已取消","summary.exported":{"other":"共导出 {count} 个对话。"},"summary.stoppedWithZip":"导出已提前停止，ZIP 中只包含停止前导出的对话。原因：{reason}","summary.stoppedNoZip":"导出已提前停止。原因：{reason}","summary.outcomes":"成功 {success}，部分成功（已存 JSON，缺 Markdown 或附件）{partial}，失败 {failed}。","summary.listFailures":{"other":"另有 {count} 处对话列表获取失败，可能漏掉了部分项目对话。"},"summary.listFailuresConsole":{"other":"另有 {count} 处对话列表获取失败，详情请查看控制台。"},"summary.skippedUnchanged":{"other":"增量导出：跳过了 {count} 个自上次导出后没有变化的对话。"},"summary.unchangedNoZip":{"other":"{count} 个对话自上次导出后都没有变化，没有生成 ZIP。"},"summary.noChats":"没有找到可以导出的对话。","summary.reportHint":"详情见 ZIP 内的 export-error-report.json。","summary.noZipDetails":"没有导出任何对话，因此没有生成 ZIP。详情请查看控制台。","summary.cancelledNoZip":"还没有导出任何对话，因此没有生成 ZIP。","summary.attachments":"附件：检测 {detected}，成功 {downloaded}，失败 {failed}。","summary.fatalError":"{error}\n详情请查看控制台（F12 → Console）。","error.cancelled":"已取消导出","error.tokenMissing":"无法获取 Access Token。请刷新页面或打开任意一个对话后再试。","error.deviceIdMissing":"无法获取 oai-device-id，请确保已登录并刷新页面。","error.httpRateLimit":"{action}：官方接口限流 (429)，重试后仍未恢复。请等待几分钟后再试，或减少单次导出的对话数量。","error.httpUnauthorized":"{action}：登录状态已失效 (401)，请刷新页面后重试。","error.httpStatus":"{action} ({status})","error.previewFallback":{"other":"{error}，已改用侧边栏中的 {count} 个预览对话"},"action.request":"请求失败","action.metadata":"获取附件元数据失败","action.projects":"获取项目列表失败","action.chats":"获取对话列表失败","action.projectChats":"获取项目「{project}」的对话列表失败","action.chatDetails":"获取对话详情失败 ({id})"},
+        "de": {"lang.label":"Sprache","lang.auto":"Automatisch ({language})","common.close":"Schließen","common.back":"Zurück","common.all":"Alle","common.loading":"Wird geladen…","common.unknown":"Unbekannt","common.listSeparator":", ","fab.tooltip":"ChatGPT Exporter v{version} · Klick: Export · Ziehen: Bewegen · Rechtsklick: Zurücksetzen","fab.ariaLabel":"ChatGPT Exporter: Chats exportieren","fab.positionReset":"Position zurückgesetzt","space.personal":"Persönlich","space.project":"Projekte","space.team":"Team","space.personalFull":"Persönlicher Bereich","space.projectFull":"Projektbereich","space.teamFull":"Team-Bereich","dialog.title":"Chats exportieren","dialog.scopeAria":"Exportbereich","dialog.workspaceLabel":"Workspace","dialog.workspacePlaceholder":"Nicht erkannt – Workspace-ID einfügen","dialog.workspaceRequired":"Bitte Workspace-ID eingeben.","dialog.includeAttachments":"Anhänge einschließen","dialog.incremental":"Nur neue oder geänderte Chats","dialog.selectConversations":"Chats wählen","dialog.exportAll":"Alle exportieren","history.empty":"Noch keine Historie – alle Chats werden exportiert","history.workspaceHint":"Workspace-ID eingeben, um deren Historie zu prüfen","history.recorded":{"one":"{count} Chat erfasst","other":"{count} Chats erfasst"},"history.recordedWithDate":{"one":"{count} Chat erfasst · Zuletzt {date}","other":"{count} Chats erfasst · Zuletzt {date}"},"history.clear":"Löschen","history.confirmClear":"Nach dem Löschen der Historie werden beim nächsten inkrementellen Export alle Chats dieses Bereichs erneut exportiert. Wirklich löschen?","picker.title":"Chats auswählen","picker.searchPlaceholder":"Nach Titel, Projekt oder ID suchen","picker.searchAria":"Chats suchen","picker.startDateAria":"Startdatum","picker.dateRangeTo":"bis","picker.endDateAria":"Enddatum","picker.selectAll":"Alle auswählen","picker.clearSelection":"Leeren","picker.export":"Exportieren","picker.exportCount":"Exportieren ({count})","picker.discardSelection":{"one":"Beim Schließen geht {count} ausgewählter Chat verloren. Wirklich schließen?","other":"Beim Schließen gehen {count} ausgewählte Chats verloren. Wirklich schließen?"},"picker.loadError":"Laden fehlgeschlagen: {error}","picker.total":{"one":"{count} Chat","other":"{count} Chats"},"picker.filteredTotal":"{filtered} / {total} Chats","picker.selectedCount":"{count} ausgewählt","picker.partialProjectsTag":"Einige Projekte unvollständig","picker.listFailed":"Die Chatliste konnte nicht geladen werden.","picker.empty":"Hier sind noch keine Chats vorhanden.","picker.noMatches":"Keine passenden Chats gefunden.","picker.showMore":"{count} weitere anzeigen","picker.incompleteProjects":"Nicht oder unvollständig geladen: {names}. Möglicherweise fehlen Projektchats (Details in der Konsole).","picker.statusNew":"Nicht exportiert","picker.statusUpdated":"Aktualisiert","picker.dateCreatedTooltip":"Erstellt am {date}","picker.dateUpdatedTooltip":"Aktualisiert am {date}","filter.createdAt":"Erstellt","filter.updatedAt":"Aktualisiert","filter.anyTime":"Jederzeit","filter.last7":"Letzte 7 Tage","filter.last30":"Letzte 30 Tage","filter.last90":"Letzte 90 Tage","filter.thisYear":"Dieses Jahr","filter.custom":"Benutzerdefiniert","filter.sort":"Sortierung","sort.updateDesc":"Zuletzt aktualisiert","sort.createDesc":"Neueste zuerst","sort.createAsc":"Älteste zuerst","filter.scope":"Bereich","filter.inProjects":"In Projekten","filter.outsideProjects":"Außerhalb von Projekten","filter.status":"Status","filter.active":"Nicht archiviert","filter.archived":"Archiviert","filter.exportStatus":"Exportstatus","filter.changed":"Neu oder geändert","filter.exported":"Exportiert","chat.untitled":"Unbenannter Chat","chat.fallbackTitle":"Chat","project.untitled":"Unbenanntes Projekt","project.list":"Projektliste","project.quoted":"„{project}“","progress.exporting":"Export läuft","progress.packing":"ZIP wird gepackt","progress.packingZip":"ZIP wird gepackt","progress.packingZipPercent":"ZIP wird gepackt ({percent}%)","progress.stop":"Stoppen","progress.stopping":"Wird gestoppt…","progress.loadingChats":"Chatliste wird geladen…","progress.loadingChatsCount":"Chatliste wird geladen ({count} gefunden)","progress.loadingProjects":"Projektliste wird geladen…","progress.loadingProjectCount":"Projekt „{project}“ wird geladen ({count} gefunden)","progress.rateLimitRetry":"Anfragelimit erreicht – neuer Versuch in {seconds} s…","export.alreadyRunning":"Ein Export läuft bereits. Er kann im Panel unten rechts gestoppt werden.","export.cannotStart":"Export konnte nicht gestartet werden","export.completed":"Export abgeschlossen","export.completedWithErrors":"Export mit Fehlern abgeschlossen","export.stopped":"Export gestoppt","export.failed":"Export fehlgeschlagen","export.cancelled":"Export abgebrochen","export.noChanges":"Keine geänderten Chats","export.noChats":"Keine Chats gefunden","status.done":"Fertig","status.partial":"Teilweise","status.error":"Fehler","status.cancelled":"Abgebrochen","summary.exported":{"one":"{count} Chat exportiert.","other":"{count} Chats exportiert."},"summary.stoppedWithZip":"Export vorzeitig gestoppt; die ZIP-Datei enthält nur die bis dahin exportierten Chats. Grund: {reason}","summary.stoppedNoZip":"Export vorzeitig gestoppt. Grund: {reason}","summary.outcomes":"Erfolgreich: {success}, teilweise (JSON gespeichert, Markdown oder Anhänge fehlen): {partial}, fehlgeschlagen: {failed}.","summary.listFailures":{"one":"{count} Listenabruf fehlgeschlagen; möglicherweise fehlen Projektchats.","other":"{count} Listenabrufe fehlgeschlagen; möglicherweise fehlen Projektchats."},"summary.listFailuresConsole":{"one":"{count} Listenabruf fehlgeschlagen. Details in der Konsole.","other":"{count} Listenabrufe fehlgeschlagen. Details in der Konsole."},"summary.skippedUnchanged":{"one":"Inkrementeller Export: {count} unveränderten Chat übersprungen.","other":"Inkrementeller Export: {count} unveränderte Chats übersprungen."},"summary.unchangedNoZip":{"one":"{count} Chat ist seit dem letzten Export unverändert. Keine ZIP-Datei erstellt.","other":"{count} Chats sind seit dem letzten Export unverändert. Keine ZIP-Datei erstellt."},"summary.noChats":"Es wurden keine exportierbaren Chats gefunden.","summary.reportHint":"Details stehen in export-error-report.json in der ZIP-Datei.","summary.noZipDetails":"Es wurden keine Chats exportiert, daher wurde keine ZIP-Datei erstellt. Details in der Konsole.","summary.cancelledNoZip":"Es wurden noch keine Chats exportiert, daher wurde keine ZIP-Datei erstellt.","summary.attachments":"Anhänge: {detected} erkannt, {downloaded} heruntergeladen, {failed} fehlgeschlagen.","summary.fatalError":"{error}\nDetails in der Konsole (F12 → Konsole).","error.cancelled":"Export abgebrochen","error.tokenMissing":"Access-Token konnte nicht abgerufen werden. Bitte die Seite neu laden oder einen Chat öffnen und erneut versuchen.","error.deviceIdMissing":"oai-device-id konnte nicht gelesen werden. Bitte sicherstellen, dass du angemeldet bist, und die Seite neu laden.","error.httpRateLimit":"{action}: API-Anfragelimit (429) auch nach Wiederholungen erreicht. Bitte einige Minuten warten oder weniger Chats auf einmal exportieren.","error.httpUnauthorized":"{action}: Anmeldung abgelaufen (401). Bitte die Seite neu laden und erneut versuchen.","error.httpStatus":"{action} ({status})","error.previewFallback":{"one":"{error}; stattdessen wurde {count} Vorschau-Chat aus der Seitenleiste verwendet","other":"{error}; stattdessen wurden {count} Vorschau-Chats aus der Seitenleiste verwendet"},"action.request":"Anfrage fehlgeschlagen","action.metadata":"Metadaten-Abruf für Anhang","action.projects":"Projektliste konnte nicht abgerufen werden","action.chats":"Chatliste konnte nicht abgerufen werden","action.projectChats":"Chatliste für Projekt „{project}“ konnte nicht abgerufen werden","action.chatDetails":"Chatdetails konnten nicht abgerufen werden ({id})"}
+    };
+    // @build:locales-end
+
+    const LOCALE_STORAGE_KEY = 'chatgpt-exporter-locale-v1';
+    const DEFAULT_LOCALE = 'en';
+    const SUPPORTED_LOCALES = Object.keys(LOCALES);
+    const pluralRulesCache = new Map();
+
+    function matchLocale(tag) {
+        if (!tag || typeof tag !== 'string') return null;
+        const clean = tag.trim().replace(/_/g, '-');
+        if (!clean) return null;
+        const lower = clean.toLowerCase();
+        const exact = SUPPORTED_LOCALES.find(code => code.toLowerCase() === lower);
+        if (exact) return exact;
+        const parts = lower.split('-');
+        const base = parts[0];
+        if (base === 'zh' && (parts.includes('hant') || parts.includes('tw') || parts.includes('hk') || parts.includes('mo'))) {
+            const hant = SUPPORTED_LOCALES.find(code => code.toLowerCase() === 'zh-tw');
+            if (hant) return hant;
+        }
+        const byBase = SUPPORTED_LOCALES.find(code => code.toLowerCase() === base);
+        if (byBase) return byBase;
+        return SUPPORTED_LOCALES.find(code => code.toLowerCase().startsWith(`${base}-`)) || null;
+    }
+
+    function detectBrowserLocale() {
+        const candidates = Array.isArray(navigator.languages) && navigator.languages.length > 0
+            ? navigator.languages
+            : [navigator.language];
+        for (const tag of candidates) {
+            const matched = matchLocale(tag);
+            if (matched) return matched;
+        }
+        return DEFAULT_LOCALE;
+    }
+
+    function loadLocalePreference() {
+        try {
+            const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
+            if (!saved || saved === 'auto') return 'auto';
+            return matchLocale(saved) || 'auto';
+        } catch (_) {
+            return 'auto';
+        }
+    }
+
+    let localePreference = loadLocalePreference();
+
+    function setLocalePreference(value) {
+        const next = !value || value === 'auto' ? 'auto' : (matchLocale(value) || 'auto');
+        localePreference = next;
+        try {
+            if (next === 'auto') localStorage.removeItem(LOCALE_STORAGE_KEY);
+            else localStorage.setItem(LOCALE_STORAGE_KEY, next);
+        } catch (_) {}
+    }
+
+    function getLocale() {
+        return localePreference === 'auto' ? detectBrowserLocale() : localePreference;
+    }
+
+    function getFormatLocale() {
+        if (localePreference !== 'auto') return localePreference;
+        try {
+            const raw = navigator.language;
+            if (raw) {
+                const canonical = Intl.getCanonicalLocales(raw)[0];
+                if (canonical) return canonical;
+            }
+        } catch (_) {}
+        return undefined;
+    }
+
+    function formatNumber(value) {
+        try {
+            return Number(value).toLocaleString(getFormatLocale());
+        } catch (_) {
+            return String(value);
+        }
+    }
+
+    function getPluralCategory(locale, count) {
+        let rules = pluralRulesCache.get(locale);
+        if (!rules) {
+            try {
+                rules = new Intl.PluralRules(locale);
+            } catch (_) {
+                rules = new Intl.PluralRules(DEFAULT_LOCALE);
+            }
+            pluralRulesCache.set(locale, rules);
+        }
+        return rules.select(count);
+    }
+
+    function resolveMessage(locale, key) {
+        const dict = LOCALES[locale];
+        if (dict && Object.prototype.hasOwnProperty.call(dict, key)) return dict[key];
+        const fallback = LOCALES[DEFAULT_LOCALE];
+        if (fallback && Object.prototype.hasOwnProperty.call(fallback, key)) return fallback[key];
+        return key;
+    }
+
+    function t(key, params = {}) {
+        const locale = getLocale();
+        let entry = resolveMessage(locale, key);
+        if (entry && typeof entry === 'object') {
+            const rawCount = typeof params.rawCount === 'number'
+                ? params.rawCount
+                : (typeof params.count === 'number' ? params.count : Number(params.count));
+            const category = Number.isFinite(rawCount) ? getPluralCategory(locale, rawCount) : 'other';
+            entry = entry[category] ?? entry.other ?? entry.one ?? key;
+        }
+        return String(entry).replace(/\{(\w+)\}/g, (match, name) =>
+            Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match);
+    }
+
+    function createCodedError(code, message, extra = {}) {
+        const error = new Error(message);
+        error.code = code;
+        return Object.assign(error, extra);
+    }
+
+    function displayProjectTitle(title, untitled = false) {
+        if (untitled || !title) return t('project.untitled');
+        return title;
+    }
+
+    function displayConversationTitle(item) {
+        if (item?.untitled || !item?.title) return t('chat.untitled');
+        return item.title;
+    }
+
+    function formatApiAction(actionKey, actionParams = {}) {
+        const key = actionKey || 'action.request';
+        if (key === 'action.projectChats') {
+            return t(key, { project: displayProjectTitle(actionParams.project, actionParams.untitled) });
+        }
+        return t(key, actionParams);
+    }
+
+    function formatErrorForUi(error) {
+        if (!error) return '';
+        switch (error.code) {
+            case 'CANCELLED':
+                return t('error.cancelled');
+            case 'TOKEN_MISSING':
+                return t('error.tokenMissing');
+            case 'DEVICE_ID_MISSING':
+                return t('error.deviceIdMissing');
+            case 'HTTP_RATE_LIMIT':
+                return t('error.httpRateLimit', { action: formatApiAction(error.actionKey, error.actionParams) });
+            case 'HTTP_UNAUTHORIZED':
+                return t('error.httpUnauthorized', { action: formatApiAction(error.actionKey, error.actionParams) });
+            case 'HTTP_ERROR':
+                return t('error.httpStatus', { action: formatApiAction(error.actionKey, error.actionParams), status: error.status });
+            case 'PROJECT_PREVIEW_FALLBACK':
+                return t('error.previewFallback', { error: formatErrorForUi(error.cause), count: error.previewCount });
+            default:
+                return error?.message || String(error);
+        }
+    }
 
     // --- 配置与全局变量 ---
     const BASE_DELAY = 600;
@@ -49,7 +219,7 @@
                 tryCaptureToken(readHeader(headers, 'Authorization'));
                 const id = readHeader(headers, 'ChatGPT-Account-Id');
                 if (id && !capturedWorkspaceIds.has(id)) {
-                    console.log('🎯 [Fetch] 捕获到 Workspace ID:', id);
+                    console.log('[ChatGPT Exporter] Captured workspace ID:', id);
                     capturedWorkspaceIds.add(id);
                 }
             } catch (_) {}
@@ -66,7 +236,9 @@
         }
     }
 
-    const ACCESS_TOKEN_HINT = '无法获取 Access Token。请刷新页面或打开任意一个对话后再试。';
+    function createTokenMissingError() {
+        return createCodedError('TOKEN_MISSING', 'Unable to obtain access token.');
+    }
 
     async function ensureAccessToken({ forceRefresh = false } = {}) {
         if (accessToken && !forceRefresh) return accessToken;
@@ -100,7 +272,12 @@
         const seconds = normalizeEpochSeconds(value);
         if (!seconds) return '';
         const date = new Date(seconds * 1000);
-        return Number.isNaN(date.getTime()) ? '' : date.toLocaleString();
+        if (Number.isNaN(date.getTime())) return '';
+        try {
+            return date.toLocaleString(getFormatLocale());
+        } catch (_) {
+            return date.toLocaleString();
+        }
     };
     const parseDateInputToEpoch = (value, isEnd = false) => {
         if (!value) return null;
@@ -141,8 +318,7 @@
             : `${jsonName}.md`;
     }
 
-    const EXPORTER_VERSION = '1.6.0';
-    const EXPORT_BUTTON_LABEL = `Export Conversations v${EXPORTER_VERSION}`;
+    const EXPORTER_VERSION = '1.7.0';
     const MIME_EXTENSIONS = {
         'image/png': '.png', 'image/jpeg': '.jpg', 'image/gif': '.gif', 'image/webp': '.webp',
         'application/pdf': '.pdf', 'application/zip': '.zip', 'application/json': '.json',
@@ -208,7 +384,7 @@
                     return bTime - aTime;
                 });
             currentNodeId = leaves[0]?.[0] || entries[entries.length - 1][0];
-            console.warn('Conversation current_node is unavailable; exporting the latest leaf path instead.');
+            console.warn('[ChatGPT Exporter] Conversation current_node is unavailable; exporting the latest leaf path instead.');
         }
 
         const path = [];
@@ -307,7 +483,11 @@
         }
 
         const metadataResponse = await apiFetch(metadataUrl, {
-            accountId, session, label: 'metadata HTTP', init: { credentials: 'include' }
+            accountId,
+            session,
+            actionKey: 'action.metadata',
+            technicalLabel: 'Attachment metadata request',
+            init: { credentials: 'include' }
         });
         const contentType = metadataResponse.headers.get('content-type') || '';
         if (!contentType.includes('json')) {
@@ -620,6 +800,7 @@
     let fabDragInfo = null;
     let fabSuppressClick = false;
     let fabCollapseTimer = null;
+    let fabResetGeneration = 0;
 
     function fabDefaultPosition() {
         return { x: window.innerWidth - FAB_SIZE / 2 - 14, y: Math.round(window.innerHeight * 0.45) };
@@ -723,32 +904,73 @@
         }, 2500);
     }
 
-    // 进度文本以 "(n/total)" 结尾。导出时 n 是正在处理的第几个，所以完成比例按 n - 1 计算；打包时 n 就是百分比。
-    function parseProgress(text) {
-        const match = /\s*\((\d+)\s*\/\s*(\d+)\)\s*$/.exec(text);
-        if (!match || Number(match[2]) <= 0) return null;
-        const current = Number(match[1]);
-        const total = Number(match[2]);
-        const packing = text.startsWith('正在打包');
-        const finished = packing ? current : Math.max(0, current - 1);
-        return { current, total, packing, label: text.slice(0, match.index), pct: Math.min(100, Math.round((finished / total) * 100)) };
+    // 将结构化进度事件转换为展示文本与进度环数据，不再依赖正则解析文案。
+    function normalizeProgress(event) {
+        if (!event || typeof event !== 'object') {
+            return { phase: 'info', text: String(event || ''), progress: null };
+        }
+        switch (event.phase) {
+            case 'stopping':
+                return { phase: 'stopping', text: t('progress.stopping'), progress: null };
+            case 'listing':
+                return { phase: 'listing', text: t('progress.loadingChats'), progress: null };
+            case 'listingChats':
+                return { phase: 'listing', text: t('progress.loadingChatsCount', { count: event.count }), progress: null };
+            case 'listingProjects':
+                return { phase: 'listing', text: t('progress.loadingProjects'), progress: null };
+            case 'listingProject':
+                return {
+                    phase: 'listing',
+                    text: t('progress.loadingProjectCount', {
+                        project: displayProjectTitle(event.project, event.untitled),
+                        count: event.count
+                    }),
+                    progress: null
+                };
+            case 'retrying':
+                return { phase: 'retrying', text: t('progress.rateLimitRetry', { seconds: event.seconds }), progress: null };
+            case 'exporting': {
+                const total = Number(event.total) || 0;
+                const current = Number(event.current) || 0;
+                const pct = total > 0 ? Math.min(100, Math.round((Math.max(0, current - 1) / total) * 100)) : 0;
+                const label = event.label || t('chat.fallbackTitle');
+                return {
+                    phase: 'exporting',
+                    text: `${label} (${current}/${total})`,
+                    progress: total > 0 ? { current, total, packing: false, label, pct } : null
+                };
+            }
+            case 'packing': {
+                const current = Math.min(100, Math.max(0, Number(event.current) || 0));
+                const total = Number(event.total) || 100;
+                const pct = total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0;
+                const label = t('progress.packingZip');
+                return {
+                    phase: 'packing',
+                    text: t('progress.packingZipPercent', { percent: current }),
+                    progress: { current, total, packing: true, label, pct }
+                };
+            }
+            default:
+                return { phase: 'info', text: String(event.text || ''), progress: null };
+        }
     }
 
-    // tone 为 'done' / 'error' 时显示结束状态，否则根据文本中的 (n/total) 显示进度环。
-    function setFabStatus(btn, text, tone = null) {
+    // tone 为 'idle' / 'done' / 'error' 时显示对应状态，否则按结构化 progress 显示进度环。
+    function setFabStatus(btn, { tone = null, text = '', progress = null } = {}) {
         btn.classList.remove('gre-busy', 'gre-progress', 'gre-done', 'gre-error');
         const ring = btn.querySelector('.gre-fab-ring');
         const badge = btn.querySelector('.gre-fab-badge');
         // 进度和结果的文字由右下角任务面板显示，悬浮球只保留进度环和状态标记。
         document.getElementById('gre-fab-status')?.classList.remove('gre-visible');
-        if (text === EXPORT_BUTTON_LABEL) {
+        if (tone === 'idle') {
             if (badge) badge.textContent = '';
-            btn.title = `ChatGPT Exporter v${EXPORTER_VERSION} · 点击导出 · 拖动移动 · 右键重置位置`;
+            btn.title = t('fab.tooltip', { version: EXPORTER_VERSION });
+            btn.setAttribute('aria-label', t('fab.ariaLabel'));
             fabScheduleCollapse(btn);
             return;
         }
-        const progress = tone ? null : parseProgress(text);
-        if (progress) {
+        if (progress && !tone) {
             const { pct } = progress;
             btn.classList.add('gre-progress');
             if (ring) ring.style.setProperty('--gre-pct', String(pct));
@@ -763,8 +985,17 @@
             btn.classList.add('gre-busy');
             if (badge) badge.textContent = '';
         }
-        btn.title = `${text} · ChatGPT Exporter v${EXPORTER_VERSION}`;
+        btn.title = text
+            ? `${text} · ChatGPT Exporter v${EXPORTER_VERSION}`
+            : t('fab.tooltip', { version: EXPORTER_VERSION });
         fabExpand(btn);
+    }
+
+    function refreshFabLocale() {
+        const btn = document.getElementById('gpt-rescue-btn');
+        if (!btn) return;
+        btn.setAttribute('aria-label', t('fab.ariaLabel'));
+        if (!activeExport) setFabStatus(btn, { tone: 'idle' });
     }
 
     function ensureFabStyle() {
@@ -907,7 +1138,7 @@ html.dark #gre-fab-status {
         if (!btn.querySelector('.gre-fab-ring')) {
             btn.textContent = '';
             btn.removeAttribute('style');
-            btn.setAttribute('aria-label', 'ChatGPT Exporter：导出对话');
+            btn.setAttribute('aria-label', t('fab.ariaLabel'));
             btn.innerHTML = `<span class="gre-fab-ring"></span><span class="gre-fab-icon">${FAB_ICON_SVG}</span><span class="gre-fab-badge"></span>`;
         }
         return btn;
@@ -989,11 +1220,12 @@ html.dark #gre-fab-status {
             fabExpand(btn);
             fabApply(btn, fabSnap(fabClamp(fabDefaultPosition())), true);
             const pill = fabStatusEl();
-            pill.textContent = '已重置位置';
+            const generation = ++fabResetGeneration;
+            pill.textContent = t('fab.positionReset');
             pill.classList.add('gre-visible');
             fabPositionStatus(btn);
             setTimeout(() => {
-                if (pill.textContent === '已重置位置') pill.classList.remove('gre-visible');
+                if (fabResetGeneration === generation) pill.classList.remove('gre-visible');
             }, 1500);
         });
 
@@ -1012,7 +1244,7 @@ html.dark #gre-fab-status {
             fabApply(btn, fabSnap(fabClamp(saved ? { x: saved.x, y: saved.y } : fabDefaultPosition())));
             if (saved && saved.collapsed && fabState.docked) fabCollapse(btn);
         }
-        if (!activeExport) setFabStatus(btn, EXPORT_BUTTON_LABEL);
+        if (!activeExport) setFabStatus(btn, { tone: 'idle' });
         btn.dataset.exporterVersion = EXPORTER_VERSION;
         return btn;
     }
@@ -1032,18 +1264,15 @@ html.dark #gre-fab-status {
     let activeExport = null;
 
     function createCancelError() {
-        const error = new Error('已取消导出');
-        error.cancelled = true;
-        error.stopsBatch = true;
-        return error;
+        return createCodedError('CANCELLED', 'Export cancelled', { cancelled: true, stopsBatch: true });
     }
 
     // 导出和列表加载共用：汇报进度、响应取消、在限流退避时倒计时。
     function createTaskSession(onProgress) {
         return {
             cancelled: false,
-            progress(text) {
-                onProgress?.(text);
+            progress(event) {
+                onProgress?.(event);
             },
             throwIfCancelled() {
                 if (this.cancelled) throw createCancelError();
@@ -1063,7 +1292,7 @@ html.dark #gre-fab-status {
     function cancelActiveExport() {
         if (!activeExport || activeExport.cancelled) return;
         activeExport.cancelled = true;
-        activeExport.progress('正在停止…');
+        activeExport.progress({ phase: 'stopping' });
     }
 
     // JSON 是无损备份，必须最先写入；附件或 Markdown 出错只降级为部分成功，不影响已写入的 JSON。
@@ -1119,7 +1348,7 @@ html.dark #gre-fab-status {
             stage,
             error: message
         });
-        console.error(`[ChatGPT Exporter] ${stage} 阶段失败 (${entry?.id || entry?.folder || 'unknown'}):`, error);
+        console.error(`[ChatGPT Exporter] Stage "${stage}" failed (${entry?.id || entry?.folder || 'unknown'}):`, error);
     }
 
     // outcome 为 'ok' | 'partial' | 'failed' | 'stopped'；只有 'stopped' 需要调用方终止批量导出。
@@ -1131,13 +1360,13 @@ html.dark #gre-fab-status {
         } catch (error) {
             if (error?.cancelled) {
                 errorReport.stopped_reason = error.message;
-                return { outcome: 'stopped' };
+                return { outcome: 'stopped', stoppedError: error };
             }
             errorReport.failed += 1;
             recordExportIssue(errorReport, entry, 'fetch', error);
             if (error?.stopsBatch) {
                 errorReport.stopped_reason = error.message;
-                return { outcome: 'stopped' };
+                return { outcome: 'stopped', stoppedError: error };
             }
             return { outcome: 'failed' };
         }
@@ -1161,31 +1390,34 @@ html.dark #gre-fab-status {
         return { outcome: 'partial', updateTime };
     }
 
-    function buildExportSummary(errorReport, { skippedUnchanged = 0, zipCreated = true } = {}) {
+    function buildExportSummary(errorReport, { skippedUnchanged = 0, zipCreated = true, stoppedError = null } = {}) {
         const clean = errorReport.issues.length === 0 && !errorReport.stopped_reason;
         const lines = [];
         if (clean) {
-            lines.push(`共导出 ${errorReport.succeeded} 个对话。`);
+            lines.push(t('summary.exported', { count: errorReport.succeeded }));
         } else {
             if (errorReport.stopped_reason) {
-                lines.push(`导出已提前停止${zipCreated ? '，ZIP 中只包含停止前导出的对话' : ''}。原因：${errorReport.stopped_reason}`);
+                const reason = stoppedError ? formatErrorForUi(stoppedError) : errorReport.stopped_reason;
+                lines.push(t(zipCreated ? 'summary.stoppedWithZip' : 'summary.stoppedNoZip', { reason }));
             }
-            lines.push(`成功 ${errorReport.succeeded}，部分成功（已存 JSON，缺 Markdown 或附件）${errorReport.partial}，失败 ${errorReport.failed}。`);
+            lines.push(t('summary.outcomes', {
+                success: errorReport.succeeded,
+                partial: errorReport.partial,
+                failed: errorReport.failed
+            }));
             const listFailures = errorReport.issues.filter(issue => issue.stage === 'list').length;
-            if (listFailures > 0) lines.push(`另有 ${listFailures} 处对话列表获取失败，可能漏掉了部分项目对话。`);
+            if (listFailures > 0) lines.push(t('summary.listFailures', { count: listFailures }));
         }
         if (skippedUnchanged > 0) {
-            lines.push(`增量导出：跳过了 ${skippedUnchanged} 个自上次导出后没有变化的对话。`);
+            lines.push(t('summary.skippedUnchanged', { count: skippedUnchanged }));
         }
         if (!clean) {
-            lines.push(zipCreated
-                ? '详情见 ZIP 内的 export-error-report.json。'
-                : '没有导出任何对话，因此没有生成 ZIP。详情请查看控制台。');
+            lines.push(t(zipCreated ? 'summary.reportHint' : 'summary.noZipDetails'));
         }
-        let title = '导出完成';
-        if (!zipCreated) title = '导出失败';
-        else if (errorReport.stopped_reason) title = '导出已停止';
-        else if (!clean) title = '导出完成，部分内容失败';
+        let title = t('export.completed');
+        if (!zipCreated) title = t('export.failed');
+        else if (errorReport.stopped_reason) title = t('export.stopped');
+        else if (!clean) title = t('export.completedWithErrors');
         return { tone: clean ? 'ok' : zipCreated ? 'warn' : 'error', title, message: lines.join('\n') };
     }
     // --- 增量导出记录：按账户记住每个对话上次导出时的更新时间，以及最近一次导出的时间 ---
@@ -1215,7 +1447,7 @@ html.dark #gre-fab-status {
         try {
             localStorage.setItem(exportHistoryStorageKey(accountId), JSON.stringify(history));
         } catch (error) {
-            console.warn('[ChatGPT Exporter] 保存增量导出记录失败:', error);
+            console.warn('[ChatGPT Exporter] Failed to save export history:', error);
         }
     }
 
@@ -1239,17 +1471,36 @@ html.dark #gre-fab-status {
 
     function formatShortDateTime(ms) {
         const date = new Date(ms);
-        const pad = value => String(value).padStart(2, '0');
+        if (Number.isNaN(date.getTime())) return '';
         const sameYear = date.getFullYear() === new Date().getFullYear();
-        const day = sameYear ? `${date.getMonth() + 1}/${date.getDate()}` : `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
-        return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        try {
+            return new Intl.DateTimeFormat(getFormatLocale(), {
+                month: 'numeric',
+                day: 'numeric',
+                ...(sameYear ? {} : { year: 'numeric' }),
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23'
+            }).format(date);
+        } catch (_) {
+            const pad = value => String(value).padStart(2, '0');
+            const day = sameYear ? `${date.getMonth() + 1}/${date.getDate()}` : `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+            return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        }
     }
 
     function describeExportHistory(history) {
         const count = Object.keys(history.items).length;
-        if (count === 0) return '还没有导出记录，这次会导出全部对话';
-        const last = history.lastExportAt ? ` · 上次导出 ${formatShortDateTime(history.lastExportAt)}` : '';
-        return `已记录 ${count.toLocaleString()} 个对话${last}`;
+        if (count === 0) return t('history.empty');
+        const formattedCount = formatNumber(count);
+        if (history.lastExportAt) {
+            return t('history.recordedWithDate', {
+                count: formattedCount,
+                rawCount: count,
+                date: formatShortDateTime(history.lastExportAt)
+            });
+        }
+        return t('history.recorded', { count: formattedCount, rawCount: count });
     }
 
     function localDateStamp(date = new Date()) {
@@ -1289,23 +1540,25 @@ html.dark #gre-fab-status {
             incremental = false
         } = options;
         if (activeExport) {
-            showNotice('已有导出任务正在进行，可以在右下角的面板中停止。');
+            showNotice(t('export.alreadyRunning'));
             return;
         }
         const btn = getExportButton();
         if (!await ensureAccessToken()) {
-            showExportResult({ tone: 'error', title: '无法开始导出', message: ACCESS_TOKEN_HINT });
+            showExportResult({ tone: 'error', title: t('export.cannotStart'), message: t('error.tokenMissing') });
             return;
         }
 
-        const session = createTaskSession(text => {
-            setFabStatus(btn, text);
-            showTaskProgress(text);
+        const session = createTaskSession(event => {
+            const info = normalizeProgress(event);
+            setFabStatus(btn, { text: info.text, progress: info.progress });
+            showTaskProgress(info);
         });
         activeExport = session;
         const accountId = resolveWorkspaceId(workspaceId);
         const selected = Array.isArray(conversationEntries) && conversationEntries.length > 0;
         const errorReport = createExportErrorReport();
+        let stoppedError = null;
         const attachmentReport = includeAttachments ? {
             exporter_version: EXPORTER_VERSION,
             generated_at: new Date().toISOString(),
@@ -1314,12 +1567,12 @@ html.dark #gre-fab-status {
             failed: 0,
             conversations: []
         } : null;
-        let finalStatus = ['出错', 'error'];
+        let finalStatus = { tone: 'error', text: t('status.error') };
 
         try {
             let entries = conversationEntries;
             if (!selected) {
-                session.progress('正在读取对话列表…');
+                session.progress({ phase: 'listing' });
                 const listing = await collectConversationEntries({ mode, accountId, session });
                 listing.problems.forEach(({ folder, error }) => recordExportIssue(errorReport, { folder }, 'list', error));
                 entries = listing.entries;
@@ -1333,13 +1586,18 @@ html.dark #gre-fab-status {
                 entries = changed;
             }
             if (entries.length === 0) {
-                finalStatus = ['完成', 'done'];
-                const listProblems = errorReport.issues.length > 0
-                    ? `\n另有 ${errorReport.issues.length} 处对话列表获取失败，详情请查看控制台。`
-                    : '';
+                finalStatus = { tone: 'done', text: t('status.done') };
+                const lines = [
+                    skippedUnchanged > 0
+                        ? t('summary.unchangedNoZip', { count: skippedUnchanged })
+                        : t('summary.noChats')
+                ];
+                if (errorReport.issues.length > 0) {
+                    lines.push(t('summary.listFailuresConsole', { count: errorReport.issues.length }));
+                }
                 showExportResult(skippedUnchanged > 0
-                    ? { tone: 'ok', title: '没有需要导出的对话', message: `${skippedUnchanged} 个对话自上次导出后都没有变化，没有生成 ZIP。${listProblems}` }
-                    : { tone: 'info', title: '没有找到对话', message: `没有找到可以导出的对话。${listProblems}` });
+                    ? { tone: 'ok', title: t('export.noChanges'), message: lines.join('\n') }
+                    : { tone: 'info', title: t('export.noChats'), message: lines.join('\n') });
                 return;
             }
 
@@ -1348,20 +1606,23 @@ html.dark #gre-fab-status {
             const context = { accountId, attachmentReport, errorReport, session };
             for (let i = 0; i < entries.length; i++) {
                 if (session.cancelled) {
-                    errorReport.stopped_reason = '已取消导出';
+                    stoppedError = createCancelError();
+                    errorReport.stopped_reason = stoppedError.message;
                     break;
                 }
                 const entry = entries[i];
-                const label = entry?.title ? entry.title.slice(0, 40) : '对话';
-                session.progress(`${label} (${i + 1}/${entries.length})`);
+                const rawLabel = entry?.untitled ? t('chat.untitled') : entry?.title;
+                const label = rawLabel ? rawLabel.slice(0, 40) : t('chat.fallbackTitle');
+                session.progress({ phase: 'exporting', current: i + 1, total: entries.length, label });
                 const target = entry?.projectTitle
                     ? zip.folder(sanitizeFilename(entry.projectTitle))
                     : zip;
-                const { outcome, updateTime } = await exportConversationSafely(target, {
+                const { outcome, updateTime, stoppedError: itemStoppedError } = await exportConversationSafely(target, {
                     id: entry.id,
                     title: entry?.title || null,
                     folder: entry?.projectTitle || null
                 }, context);
+                if (itemStoppedError) stoppedError = itemStoppedError;
                 if (outcome === 'ok' || outcome === 'partial') {
                     exported.push({ id: entry.id, updateTime: Math.max(Number(entry.update_time) || 0, updateTime || 0) });
                 }
@@ -1370,7 +1631,7 @@ html.dark #gre-fab-status {
             }
 
             if (exported.length === 0) {
-                showExportResult(buildExportSummary(errorReport, { skippedUnchanged, zipCreated: false }));
+                showExportResult(buildExportSummary(errorReport, { skippedUnchanged, zipCreated: false, stoppedError }));
                 return;
             }
 
@@ -1387,30 +1648,40 @@ html.dark #gre-fab-status {
                 const percent = Math.floor(meta.percent);
                 if (percent === lastPercent) return;
                 lastPercent = percent;
-                session.progress(`正在打包 ZIP (${percent}/100)`);
+                session.progress({ phase: 'packing', current: percent, total: 100 });
             });
             downloadFile(blob, buildZipFilename({ mode, workspaceId, selected, incremental: incremental && !selected }));
             saveExportHistory(accountId, history, exported);
 
-            const summary = buildExportSummary(errorReport, { skippedUnchanged });
+            const summary = buildExportSummary(errorReport, { skippedUnchanged, stoppedError });
             if (attachmentReport) {
-                summary.message += `\n附件：检测 ${attachmentReport.detected}，成功 ${attachmentReport.downloaded}，失败 ${attachmentReport.failed}。`;
+                summary.message += `\n${t('summary.attachments', {
+                    detected: attachmentReport.detected,
+                    downloaded: attachmentReport.downloaded,
+                    failed: attachmentReport.failed
+                })}`;
             }
-            finalStatus = hasIssues ? ['部分完成', 'error'] : ['完成', 'done'];
+            finalStatus = hasIssues
+                ? { tone: 'error', text: t('status.partial') }
+                : { tone: 'done', text: t('status.done') };
             showExportResult(summary);
         } catch (error) {
             if (error?.cancelled) {
-                finalStatus = ['已取消', 'error'];
-                showExportResult({ tone: 'info', title: '已取消导出', message: '还没有导出任何对话，因此没有生成 ZIP。' });
+                finalStatus = { tone: 'error', text: t('status.cancelled') };
+                showExportResult({ tone: 'info', title: t('export.cancelled'), message: t('summary.cancelledNoZip') });
             } else {
-                console.error('导出过程中发生严重错误:', error);
-                showExportResult({ tone: 'error', title: '导出失败', message: `${error.message}\n详情请查看控制台（F12 → Console）。` });
+                console.error('[ChatGPT Exporter] Fatal export error:', error);
+                showExportResult({
+                    tone: 'error',
+                    title: t('export.failed'),
+                    message: t('summary.fatalError', { error: formatErrorForUi(error) })
+                });
             }
         } finally {
             activeExport = null;
-            setFabStatus(btn, ...finalStatus);
+            setFabStatus(btn, finalStatus);
             setTimeout(() => {
-                if (!activeExport) setFabStatus(btn, EXPORT_BUTTON_LABEL);
+                if (!activeExport) setFabStatus(btn, { tone: 'idle' });
             }, 3000);
         }
     }
@@ -1427,21 +1698,25 @@ html.dark #gre-fab-status {
     const MAX_RETRY_AFTER_MS = 120000;
 
     // 401（登录失效）和 429（限流）在重试后仍失败时，会让后续每个请求同样失败，批量导出应停止。
-    function createHttpError(message, status) {
-        const error = new Error(message);
-        error.status = status;
-        error.stopsBatch = status === 401 || status === 429;
-        return error;
-    }
-
-    function describeHttpFailure(label, status) {
+    function createHttpError({ status, actionKey = 'action.request', actionParams = {}, technicalLabel = 'Request failed' }) {
+        let message;
+        let code;
         if (status === 429) {
-            return `${label}：官方接口限流 (429)，重试后仍未恢复。请等待几分钟后再试，或减少单次导出的对话数量。`;
+            code = 'HTTP_RATE_LIMIT';
+            message = `${technicalLabel}: HTTP 429 (rate limited)`;
+        } else if (status === 401) {
+            code = 'HTTP_UNAUTHORIZED';
+            message = `${technicalLabel}: HTTP 401 (unauthorized)`;
+        } else {
+            code = 'HTTP_ERROR';
+            message = `${technicalLabel} (HTTP ${status})`;
         }
-        if (status === 401) {
-            return `${label}：登录状态已失效 (401)，请刷新页面后重试。`;
-        }
-        return `${label} (${status})`;
+        return createCodedError(code, message, {
+            status,
+            stopsBatch: status === 401 || status === 429,
+            actionKey,
+            actionParams
+        });
     }
 
     function retryAfterMs(response) {
@@ -1454,12 +1729,17 @@ html.dark #gre-fab-status {
 
     // 所有 backend-api 请求的统一入口：补齐认证和账户请求头；401 时刷新一次 Token；
     // 429 时按 Retry-After（没有则按固定间隔）退避重试。
-    async function apiFetch(path, { accountId = null, session = null, label = '请求失败', init = {} } = {}) {
+    async function apiFetch(path, {
+        accountId = null,
+        session = null,
+        actionKey = 'action.request',
+        actionParams = {},
+        technicalLabel = 'Request failed',
+        init = {}
+    } = {}) {
         const deviceId = getOaiDeviceId();
         if (!deviceId) {
-            const error = new Error('无法获取 oai-device-id，请确保已登录并刷新页面。');
-            error.stopsBatch = true;
-            throw error;
+            throw createCodedError('DEVICE_ID_MISSING', 'Missing oai-device-id cookie.', { stopsBatch: true });
         }
         let tokenRefreshed = false;
         let rateLimitRetries = 0;
@@ -1482,13 +1762,13 @@ html.dark #gre-fab-status {
                 const delay = retryAfterMs(response) ?? RATE_LIMIT_RETRY_DELAYS[rateLimitRetries];
                 rateLimitRetries++;
                 if (session) {
-                    await session.wait(delay, seconds => `接口限流，${seconds} 秒后重试…`);
+                    await session.wait(delay, seconds => ({ phase: 'retrying', seconds }));
                 } else {
                     await sleep(delay);
                 }
                 continue;
             }
-            throw createHttpError(describeHttpFailure(label, response.status), response.status);
+            throw createHttpError({ status: response.status, actionKey, actionParams, technicalLabel });
         }
     }
 
@@ -1496,11 +1776,13 @@ html.dark #gre-fab-status {
         const rawGizmo = item?.gizmo?.gizmo || item?.gizmo || item;
         const display = rawGizmo?.display || item?.gizmo?.display || item?.display;
         const id = rawGizmo?.id || item?.gizmo?.id || item?.id;
-        const title = display?.name || rawGizmo?.name || 'Untitled Project';
+        const rawTitle = display?.name || rawGizmo?.name || '';
+        const title = rawTitle || 'Untitled Project';
         if (!id) return null;
         return {
             id,
             title,
+            untitled: !rawTitle,
             conversations: item?.conversations?.items || []
         };
     }
@@ -1517,14 +1799,17 @@ html.dark #gre-fab-status {
         if (!item?.id) return;
         const create_time = normalizeEpochSeconds(item.create_time || 0);
         const update_time = normalizeEpochSeconds(item.update_time || item.create_time || 0);
+        const hasTitle = Boolean(item.title);
         const entry = {
             id: item.id,
-            title: item.title || 'Untitled Conversation',
+            title: hasTitle ? item.title : 'Untitled Conversation',
+            untitled: !hasTitle,
             create_time,
             update_time,
             is_archived: item.is_archived ?? extra.is_archived ?? false,
             projectId: extra.projectId || null,
-            projectTitle: extra.projectTitle || null
+            projectTitle: extra.projectTitle || null,
+            projectUntitled: Boolean(extra.projectUntitled)
         };
         const existing = map.get(entry.id);
         if (!existing) {
@@ -1534,6 +1819,7 @@ html.dark #gre-fab-status {
         if (!existing.projectTitle && entry.projectTitle) {
             existing.projectTitle = entry.projectTitle;
             existing.projectId = entry.projectId;
+            existing.projectUntitled = entry.projectUntitled;
         }
         if (!existing.create_time && entry.create_time) {
             existing.create_time = entry.create_time;
@@ -1542,8 +1828,9 @@ html.dark #gre-fab-status {
         if ((entry.update_time || 0) > (existing.update_time || 0)) {
             existing.update_time = entry.update_time;
         }
-        if (existing.title === 'Untitled Conversation' && entry.title) {
+        if (existing.untitled && hasTitle) {
             existing.title = entry.title;
+            existing.untitled = false;
         }
     }
 
@@ -1560,7 +1847,10 @@ html.dark #gre-fab-status {
             }
             if (cursor) params.set('cursor', cursor);
             const response = await apiFetch(`/backend-api/gizmos/snorlax/sidebar?${params}`, {
-                accountId, session, label: '获取项目列表失败'
+                accountId,
+                session,
+                actionKey: 'action.projects',
+                technicalLabel: 'Failed to load project list'
             });
             const data = await response.json();
             (data.items || []).forEach(item => {
@@ -1579,14 +1869,17 @@ html.dark #gre-fab-status {
             for (;;) {
                 const query = `offset=${offset}&limit=${PAGE_LIMIT}&order=updated${isArchived ? '&is_archived=true' : ''}`;
                 const response = await apiFetch(`/backend-api/conversations?${query}`, {
-                    accountId, session, label: '获取对话列表失败'
+                    accountId,
+                    session,
+                    actionKey: 'action.chats',
+                    technicalLabel: 'Failed to load conversation list'
                 });
                 const data = await response.json();
                 const items = Array.isArray(data.items) ? data.items : [];
                 const sizeBefore = map.size;
                 items.forEach(item => upsertConversationEntry(map, item, { is_archived: isArchived }));
                 offset += items.length;
-                session?.progress(`正在读取对话列表，已找到 ${map.size} 个`);
+                session?.progress({ phase: 'listingChats', count: map.size });
                 // 服务端可能把单页数量压到 PAGE_LIMIT 以下：有 total 时以 total 为准，否则翻到空页为止；
                 // 一页里没有任何新对话时也停止，防止接口忽略 offset 导致死循环。
                 const reachedEnd = items.length === 0
@@ -1600,19 +1893,27 @@ html.dark #gre-fab-status {
 
     // 返回 null 表示完整获取；返回 Error 表示只拿到了侧边栏里的预览对话。
     async function listProjectConversations(map, project, accountId, session) {
-        const extra = { projectId: project.id, projectTitle: project.title };
+        const extra = { projectId: project.id, projectTitle: project.title, projectUntitled: project.untitled };
         let cursor = '0';
         let fetchedAny = false;
         do {
             let response;
             try {
                 response = await apiFetch(`/backend-api/gizmos/${project.id}/conversations?cursor=${cursor}`, {
-                    accountId, session, label: `获取项目「${project.title}」的对话列表失败`
+                    accountId,
+                    session,
+                    actionKey: 'action.projectChats',
+                    actionParams: { project: project.title, untitled: project.untitled },
+                    technicalLabel: `Failed to load conversations for project "${project.title}"`
                 });
             } catch (error) {
                 if (fetchedAny || error?.stopsBatch || !project.conversations?.length) throw error;
                 project.conversations.forEach(item => upsertConversationEntry(map, item, extra));
-                return new Error(`${error.message}，已改用侧边栏中的 ${project.conversations.length} 个预览对话`);
+                return createCodedError(
+                    'PROJECT_PREVIEW_FALLBACK',
+                    `${error.message}; fell back to ${project.conversations.length} sidebar preview conversations`,
+                    { cause: error, previewCount: project.conversations.length }
+                );
             }
             const data = await response.json();
             (data.items || []).forEach(item => upsertConversationEntry(map, item, extra));
@@ -1634,22 +1935,22 @@ html.dark #gre-fab-status {
 
         let projects = [];
         try {
-            session?.progress('正在读取项目列表…');
+            session?.progress({ phase: 'listingProjects' });
             const query = mode === 'team' ? {} : { conversationsPerGizmo: PROJECT_SIDEBAR_PREVIEW, ownedOnly: true };
             projects = await listProjects(accountId, session, query);
         } catch (error) {
             if (mode === 'project' || error?.stopsBatch) throw error;
-            problems.push({ folder: null, error });
+            problems.push({ folder: null, untitled: false, error });
         }
 
         for (const project of projects) {
-            session?.progress(`正在读取项目「${project.title}」，已找到 ${map.size} 个`);
+            session?.progress({ phase: 'listingProject', project: project.title, untitled: project.untitled, count: map.size });
             try {
                 const warning = await listProjectConversations(map, project, accountId, session);
-                if (warning) problems.push({ folder: project.title, error: warning });
+                if (warning) problems.push({ folder: project.title, untitled: project.untitled, error: warning });
             } catch (error) {
                 if (error?.stopsBatch) throw error;
-                problems.push({ folder: project.title, error });
+                problems.push({ folder: project.title, untitled: project.untitled, error });
             }
         }
 
@@ -1660,7 +1961,11 @@ html.dark #gre-fab-status {
 
     async function getConversation(id, accountId, session = null) {
         const response = await apiFetch(`/backend-api/conversation/${id}`, {
-            accountId, session, label: `获取对话详情失败 conv ${id}`
+            accountId,
+            session,
+            actionKey: 'action.chatDetails',
+            actionParams: { id },
+            technicalLabel: `Failed to load conversation (${id})`
         });
         const data = await response.json();
         data.__fetched_at = new Date().toISOString();
@@ -1704,7 +2009,7 @@ html.dark #gre-fab-status {
             }
         } catch(e) {}
 
-        console.log('🔍 检测到以下 Workspace IDs:', Array.from(foundIds));
+        console.log('[ChatGPT Exporter] Detected workspace IDs:', Array.from(foundIds));
         return Array.from(foundIds);
     }
 
@@ -1716,7 +2021,8 @@ html.dark #gre-fab-status {
         close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
         chevron: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
         check: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
-        search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+        search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+        globe: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>'
     };
 
     // ChatGPT 页面的全局样式会重置原生 checkbox / select 的外观，所以这里的勾选框、开关和下拉框都自己绘制。
@@ -1756,28 +2062,38 @@ html.dark .gre-theme {
 }
 html.dark .gre-overlay { background: rgba(0, 0, 0, .6); }
 .gre-dialog {
-    position: relative; display: flex; flex-direction: column; width: 100%; max-width: 400px;
+    position: relative; display: flex; flex-direction: column; width: 100%; max-width: 440px;
     max-height: calc(100vh - 32px); background: var(--gre-bg); border-radius: 16px; box-shadow: var(--gre-shadow);
 }
 html.dark .gre-dialog { box-shadow: var(--gre-shadow), inset 0 0 0 1px var(--gre-line); }
 .gre-dialog.gre-wide { max-width: 680px; height: min(760px, calc(100vh - 32px)); }
-.gre-head { display: flex; align-items: center; gap: 10px; padding: 18px 20px 14px; }
-.gre-head h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--gre-fg); }
-.gre-sub { color: var(--gre-faint); font-size: 13px; }
+.gre-head { display: flex; align-items: center; gap: 10px; padding: 18px 20px 14px; min-width: 0; }
+.gre-head h2 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--gre-fg); min-width: 0; }
+.gre-sub { color: var(--gre-faint); font-size: 13px; white-space: nowrap; }
+.gre-head-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; flex: none; }
 .gre-icon-btn {
     display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: -6px -8px -6px auto;
     padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--gre-muted); cursor: pointer;
 }
+.gre-head-actions .gre-icon-btn { margin: -6px -8px -6px 0; }
 .gre-icon-btn:hover { background: var(--gre-hover); color: var(--gre-fg); }
+.gre-lang-dd .gre-chip {
+    height: 28px; padding: 0 8px; border-color: transparent; color: var(--gre-muted); font-size: 12px; gap: 4px;
+}
+.gre-lang-dd .gre-chip:hover, .gre-lang-dd .gre-chip[aria-expanded="true"] {
+    background: var(--gre-hover); color: var(--gre-fg);
+}
+.gre-lang-value { display: inline-flex; align-items: center; gap: 5px; }
 .gre-body { padding: 0 20px 4px; }
-.gre-foot { display: flex; align-items: center; gap: 8px; padding: 16px 20px 18px; }
+.gre-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 20px 18px; }
 .gre-foot.gre-divided { border-top: 1px solid var(--gre-line); padding-top: 14px; }
-.gre-spacer { flex: 1; }
+.gre-spacer { flex: 1; min-width: 8px; }
 
 .gre-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: 10px; background: var(--gre-hover); }
 .gre-seg button {
-    height: 32px; padding: 0; border: 0; border-radius: 7px; background: transparent;
-    color: var(--gre-muted); font-size: 14px; cursor: pointer; transition: background-color .15s, color .15s;
+    height: 32px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent;
+    color: var(--gre-muted); font-size: 14px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    transition: background-color .15s, color .15s;
 }
 .gre-seg button:hover { color: var(--gre-fg); }
 .gre-seg button[aria-checked="true"] { background: var(--gre-bg); color: var(--gre-fg); font-weight: 500; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
@@ -1789,7 +2105,7 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
     display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0;
     border: 0; background: transparent; text-align: left; cursor: pointer;
 }
-.gre-toggle-text { flex: 1; }
+.gre-toggle-text { flex: 1; min-width: 0; }
 .gre-switch { position: relative; flex: none; width: 32px; height: 20px; border-radius: 999px; background: var(--gre-line-strong); transition: background-color .15s; }
 .gre-switch::after {
     content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
@@ -1804,7 +2120,7 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
 .gre-field .gre-chip { width: 100%; min-width: 0; justify-content: space-between; }
 .gre-field .gre-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gre-dialog:focus { outline: none; }
-.gre-history { display: flex; align-items: baseline; gap: 10px; margin-top: -4px; padding: 0 0 8px; }
+.gre-history { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: -4px; padding: 0 0 8px; }
 
 .gre-btn {
     display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 16px;
@@ -1849,6 +2165,7 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
     position: absolute; top: calc(100% + 4px); left: 0; z-index: 5; min-width: 100%; padding: 4px;
     border: 1px solid var(--gre-line); border-radius: 12px; background: var(--gre-elev); box-shadow: var(--gre-shadow);
 }
+.gre-menu.gre-menu-right { left: auto; right: 0; }
 .gre-menu button {
     display: flex; align-items: center; gap: 16px; width: 100%; height: 32px; padding: 0 10px;
     border: 0; border-radius: 8px; background: transparent; font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer;
@@ -1860,12 +2177,12 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
 .gre-range { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .gre-range .gre-input { height: 32px; font-size: 13px; }
 
-.gre-listhead { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 20px; border-top: 1px solid var(--gre-line); border-bottom: 1px solid var(--gre-line); }
-.gre-selectall { display: inline-flex; align-items: center; gap: 12px; padding: 0; border: 0; background: transparent; font-size: 13px; font-weight: 500; cursor: pointer; }
+.gre-listhead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 14px; padding: 10px 20px; border-top: 1px solid var(--gre-line); border-bottom: 1px solid var(--gre-line); }
+.gre-selectall { display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; font-size: 13px; font-weight: 500; white-space: nowrap; flex: none; cursor: pointer; }
 .gre-selectall:disabled { opacity: .4; cursor: default; }
 .gre-count { color: var(--gre-muted); font-size: 13px; }
 .gre-count.gre-error { color: var(--gre-danger); }
-.gre-listhead .gre-link { margin-left: auto; }
+.gre-listhead .gre-link { margin-left: auto; white-space: nowrap; }
 .gre-list { flex: 1; min-height: 120px; overflow: auto; padding: 4px 8px; }
 .gre-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; cursor: pointer; user-select: none; -webkit-user-select: none; }
 .gre-item:hover { background: var(--gre-hover); }
@@ -1961,17 +2278,29 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
         return { overlay, dialog, close };
     }
 
-    function createDropdown({ id, label, options, value, onChange, renderValue = null }) {
+    function createDropdown({
+        id,
+        label = '',
+        options,
+        value,
+        onChange,
+        renderValue = null,
+        renderOption = null,
+        ariaLabel = null,
+        alignRight = false,
+        className = ''
+    }) {
         const wrap = document.createElement('div');
-        wrap.className = 'gre-dd';
+        wrap.className = className ? `gre-dd ${className}` : 'gre-dd';
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.id = id;
         chip.className = 'gre-chip';
         chip.setAttribute('aria-haspopup', 'menu');
         chip.setAttribute('aria-expanded', 'false');
+        if (ariaLabel) chip.setAttribute('aria-label', ariaLabel);
         const menu = document.createElement('div');
-        menu.className = 'gre-menu';
+        menu.className = alignRight ? 'gre-menu gre-menu-right' : 'gre-menu';
         menu.setAttribute('role', 'menu');
         wrap.appendChild(chip);
 
@@ -2005,7 +2334,10 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
                 item.setAttribute('role', 'menuitemradio');
                 item.setAttribute('aria-checked', String(option.value === current));
                 item.dataset.value = option.value;
-                item.innerHTML = `<span>${renderValue ? renderValue(option) : escapeHtml(option.label)}</span>${ICONS.check}`;
+                const itemHtml = renderOption
+                    ? renderOption(option)
+                    : (renderValue ? renderValue(option) : escapeHtml(option.label));
+                item.innerHTML = `<span>${itemHtml}</span>${ICONS.check}`;
                 item.onclick = () => {
                     api.close();
                     chip.focus();
@@ -2036,7 +2368,7 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
 
     const toggleHtml = (id, text, on) => `
         <button type="button" id="${id}" class="gre-toggle" role="switch" aria-checked="${on ? 'true' : 'false'}">
-            <span class="gre-toggle-text">${text}</span><span class="gre-switch"></span>
+            <span class="gre-toggle-text">${escapeHtml(text)}</span><span class="gre-switch"></span>
         </button>`;
 
     function bindToggle(el, onChange) {
@@ -2050,7 +2382,10 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
     function taskPanelEl() {
         ensureUiStyle();
         let panel = document.getElementById('gre-task-panel');
-        if (panel) return panel;
+        if (panel) {
+            panel.querySelector('.gre-task-close')?.setAttribute('aria-label', t('common.close'));
+            return panel;
+        }
         panel = document.createElement('div');
         panel.id = 'gre-task-panel';
         panel.className = 'gre-theme';
@@ -2060,11 +2395,11 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
             <div class="gre-task-head">
                 <span class="gre-task-title"></span>
                 <span class="gre-task-count"></span>
-                <button type="button" class="gre-icon-btn gre-task-close" aria-label="关闭" hidden>${ICONS.close}</button>
+                <button type="button" class="gre-icon-btn gre-task-close" aria-label="${escapeHtml(t('common.close'))}" hidden>${ICONS.close}</button>
             </div>
             <div class="gre-task-body"></div>
             <div class="gre-progress-bar" hidden><span></span></div>
-            <div class="gre-task-actions" hidden><button type="button" class="gre-btn gre-task-stop">停止</button></div>`;
+            <div class="gre-task-actions" hidden><button type="button" class="gre-btn gre-task-stop">${escapeHtml(t('progress.stop'))}</button></div>`;
         panel.querySelector('.gre-task-close').onclick = () => panel.remove();
         panel.querySelector('.gre-task-stop').onclick = cancelActiveExport;
         document.body.appendChild(panel);
@@ -2080,22 +2415,22 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
         panel.addEventListener('animationend', () => panel.classList.remove('gre-attention'), { once: true });
     }
 
-    function showTaskProgress(text) {
+    function showTaskProgress(info) {
         const panel = taskPanelEl();
         panel.dataset.state = 'progress';
         panel.dataset.tone = 'info';
-        const progress = parseProgress(text);
-        const packing = text.startsWith('正在打包');
-        panel.querySelector('.gre-task-title').textContent = packing ? '正在打包' : '正在导出';
+        const progress = info?.progress || null;
+        const packing = progress?.packing === true;
+        panel.querySelector('.gre-task-title').textContent = packing ? t('progress.packing') : t('progress.exporting');
         panel.querySelector('.gre-task-count').textContent = !progress ? '' : packing ? `${progress.current}%` : `${progress.current} / ${progress.total}`;
-        panel.querySelector('.gre-task-body').textContent = progress ? progress.label : text;
+        panel.querySelector('.gre-task-body').textContent = progress ? progress.label : (info?.text || '');
         const bar = panel.querySelector('.gre-progress-bar');
         bar.hidden = !progress;
         if (progress) bar.firstElementChild.style.width = `${progress.pct}%`;
         panel.querySelector('.gre-task-actions').hidden = false;
         const stop = panel.querySelector('.gre-task-stop');
         stop.disabled = Boolean(activeExport?.cancelled);
-        stop.textContent = activeExport?.cancelled ? '正在停止…' : '停止';
+        stop.textContent = activeExport?.cancelled ? t('progress.stopping') : t('progress.stop');
         panel.querySelector('.gre-task-close').hidden = true;
     }
 
@@ -2115,10 +2450,16 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
         toastTimer = setTimeout(() => toast.remove(), 6000);
     }
 
-    const SPACE_LABELS = { personal: '个人空间', project: '项目空间', team: '团队空间' };
+    const SPACE_KEYS = { personal: 'space.personalFull', project: 'space.projectFull', team: 'space.teamFull' };
+    const spaceLabel = mode => t(SPACE_KEYS[mode] || SPACE_KEYS.personal);
     const formatDate = value => {
         const seconds = normalizeEpochSeconds(value);
-        return seconds ? new Date(seconds * 1000).toLocaleDateString() : '';
+        if (!seconds) return '';
+        try {
+            return new Date(seconds * 1000).toLocaleDateString(getFormatLocale());
+        } catch (_) {
+            return new Date(seconds * 1000).toLocaleDateString();
+        }
     };
 
     function showConversationPicker(options = {}) {
@@ -2146,18 +2487,18 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
         const timeField = () => (state.sort.startsWith('create') ? 'create_time' : 'update_time');
         const history = loadExportHistory(resolveWorkspaceId(workspaceId));
         const hasHistory = Object.keys(history.items).length > 0;
-        const STATUS_LABELS = { new: '未导出', updated: '有更新' };
+        const statusLabelFor = status => (status === 'new' ? t('picker.statusNew') : status === 'updated' ? t('picker.statusUpdated') : null);
 
         // 关闭选择器时停止仍在进行的列表加载，避免关闭后继续请求接口。
-        const listSession = createTaskSession(text => {
-            if (state.loading) statusEl.textContent = text;
+        const listSession = createTaskSession(event => {
+            if (state.loading) statusEl.textContent = normalizeProgress(event).text;
         });
         const closeDialog = () => {
             listSession.cancelled = true;
             modal.close();
         };
         const requestClose = () => {
-            if (state.selected.size > 0 && !confirm(`关闭后会丢失已选的 ${state.selected.size} 个对话，确定关闭吗？`)) return;
+            if (state.selected.size > 0 && !confirm(t('picker.discardSelection', { count: state.selected.size }))) return;
             closeDialog();
         };
         const modal = openModal({ wide: true, labelledBy: 'gre-picker-title', onRequestClose: requestClose });
@@ -2165,34 +2506,34 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
 
         dialog.innerHTML = `
             <div class="gre-head">
-                <h2 id="gre-picker-title">选择对话</h2>
-                <span class="gre-sub">${SPACE_LABELS[mode] || SPACE_LABELS.personal}</span>
-                <button type="button" id="gre-close-btn" class="gre-icon-btn" aria-label="关闭">${ICONS.close}</button>
+                <h2 id="gre-picker-title">${escapeHtml(t('picker.title'))}</h2>
+                <span class="gre-sub">${escapeHtml(spaceLabel(mode))}</span>
+                <button type="button" id="gre-close-btn" class="gre-icon-btn" aria-label="${escapeHtml(t('common.close'))}">${ICONS.close}</button>
             </div>
             <div class="gre-body">
                 <label class="gre-search">${ICONS.search}
-                    <input id="conv-search" class="gre-input" type="search" placeholder="搜索标题、项目或 ID" aria-label="搜索对话" autocomplete="off">
+                    <input id="conv-search" class="gre-input" type="search" placeholder="${escapeHtml(t('picker.searchPlaceholder'))}" aria-label="${escapeHtml(t('picker.searchAria'))}" autocomplete="off">
                 </label>
                 <div id="gre-filters" class="gre-filters"></div>
                 <div id="gre-range" class="gre-range" hidden>
-                    <input id="filter-start-date" class="gre-input" type="date" aria-label="开始日期">
-                    <span class="gre-count">至</span>
-                    <input id="filter-end-date" class="gre-input" type="date" aria-label="结束日期">
+                    <input id="filter-start-date" class="gre-input" type="date" aria-label="${escapeHtml(t('picker.startDateAria'))}">
+                    <span class="gre-count">${escapeHtml(t('picker.dateRangeTo'))}</span>
+                    <input id="filter-end-date" class="gre-input" type="date" aria-label="${escapeHtml(t('picker.endDateAria'))}">
                 </div>
             </div>
             <div class="gre-listhead">
                 <button type="button" id="select-all-btn" class="gre-selectall" role="checkbox" aria-checked="false" disabled>
-                    <span class="gre-box">${ICONS.check}<i></i></span>全选
+                    <span class="gre-box">${ICONS.check}<i></i></span>${escapeHtml(t('picker.selectAll'))}
                 </button>
-                <span id="conv-status" class="gre-count" role="status">正在加载…</span>
-                <button type="button" id="clear-all-btn" class="gre-link" hidden>清除选择</button>
+                <span id="conv-status" class="gre-count" role="status">${escapeHtml(t('common.loading'))}</span>
+                <button type="button" id="clear-all-btn" class="gre-link" hidden>${escapeHtml(t('picker.clearSelection'))}</button>
             </div>
             <div id="conv-list" class="gre-list" role="group" aria-labelledby="gre-picker-title"></div>
             <div class="gre-foot gre-divided">
-                ${toggleHtml('include-attachments-picker', '包含附件', state.includeAttachments)}
+                ${toggleHtml('include-attachments-picker', t('dialog.includeAttachments'), state.includeAttachments)}
                 <span class="gre-spacer"></span>
-                <button type="button" id="back-btn" class="gre-btn gre-btn-ghost">返回</button>
-                <button type="button" id="export-selected-btn" class="gre-btn gre-btn-primary" disabled>导出</button>
+                <button type="button" id="back-btn" class="gre-btn gre-btn-ghost">${escapeHtml(t('common.back'))}</button>
+                <button type="button" id="export-selected-btn" class="gre-btn gre-btn-primary" disabled>${escapeHtml(t('picker.export'))}</button>
             </div>
         `;
 
@@ -2211,15 +2552,15 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
         const filtersEl = $('#gre-filters');
         const timeDropdown = createDropdown({
             id: 'filter-time',
-            label: () => (timeField() === 'create_time' ? '创建于' : '更新于'),
+            label: () => (timeField() === 'create_time' ? t('filter.createdAt') : t('filter.updatedAt')),
             value: 'all',
             options: [
-                { value: 'all', label: '不限' },
-                { value: '7', label: '最近 7 天' },
-                { value: '30', label: '最近 30 天' },
-                { value: '90', label: '最近 90 天' },
-                { value: 'year', label: '今年' },
-                { value: 'custom', label: '自定义' }
+                { value: 'all', label: t('filter.anyTime') },
+                { value: '7', label: t('filter.last7') },
+                { value: '30', label: t('filter.last30') },
+                { value: '90', label: t('filter.last90') },
+                { value: 'year', label: t('filter.thisYear') },
+                { value: 'custom', label: t('filter.custom') }
             ],
             onChange: value => {
                 state.timeRange = value;
@@ -2229,12 +2570,12 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
         });
         const sortDropdown = createDropdown({
             id: 'filter-sort',
-            label: '排序',
+            label: t('filter.sort'),
             value: state.sort,
             options: [
-                { value: 'update-desc', label: '最近更新' },
-                { value: 'create-desc', label: '最近创建' },
-                { value: 'create-asc', label: '最早创建' }
+                { value: 'update-desc', label: t('sort.updateDesc') },
+                { value: 'create-desc', label: t('sort.createDesc') },
+                { value: 'create-asc', label: t('sort.createAsc') }
             ],
             onChange: value => {
                 state.sort = value;
@@ -2246,24 +2587,24 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
         if (mode !== 'project') {
             filtersEl.appendChild(createDropdown({
                 id: 'filter-scope',
-                label: '范围',
+                label: t('filter.scope'),
                 value: 'all',
                 options: [
-                    { value: 'all', label: '全部' },
-                    { value: 'project', label: '项目内' },
-                    { value: 'root', label: '项目外' }
+                    { value: 'all', label: t('common.all') },
+                    { value: 'project', label: t('filter.inProjects') },
+                    { value: 'root', label: t('filter.outsideProjects') }
                 ],
                 onChange: value => { state.scope = value; refilter(); }
             }).el);
         }
         filtersEl.appendChild(createDropdown({
             id: 'filter-archived',
-            label: '状态',
+            label: t('filter.status'),
             value: 'all',
             options: [
-                { value: 'all', label: '全部' },
-                { value: 'active', label: '未归档' },
-                { value: 'archived', label: '已归档' }
+                { value: 'all', label: t('common.all') },
+                { value: 'active', label: t('filter.active') },
+                { value: 'archived', label: t('filter.archived') }
             ],
             onChange: value => { state.archived = value; refilter(); }
         }).el);
@@ -2271,12 +2612,12 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
         if (hasHistory) {
             filtersEl.appendChild(createDropdown({
                 id: 'filter-export-status',
-                label: '导出状态',
+                label: t('filter.exportStatus'),
                 value: 'all',
                 options: [
-                    { value: 'all', label: '全部' },
-                    { value: 'changed', label: '有变化' },
-                    { value: 'exported', label: '已导出' }
+                    { value: 'all', label: t('common.all') },
+                    { value: 'changed', label: t('filter.changed') },
+                    { value: 'exported', label: t('filter.exported') }
                 ],
                 onChange: value => { state.exportStatus = value; refilter(); }
             }).el);
@@ -2299,7 +2640,7 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
         };
         $('#back-btn').onclick = () => {
             closeDialog();
-            showExportDialog({ space: mode, includeAttachments: state.includeAttachments, incremental });
+            showExportDialog({ space: mode, workspaceId, includeAttachments: state.includeAttachments, incremental });
         };
         exportBtn.onclick = async () => {
             if (state.selected.size === 0) return;
@@ -2364,21 +2705,26 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
                 : selectedInView === state.filtered.length ? 'true' : 'mixed');
             clearAllBtn.hidden = state.selected.size === 0;
             exportBtn.disabled = !ready || state.selected.size === 0;
-            exportBtn.textContent = state.selected.size > 0 ? `导出 ${state.selected.size} 个` : '导出';
+            exportBtn.textContent = state.selected.size > 0
+                ? t('picker.exportCount', { count: state.selected.size })
+                : t('picker.export');
 
             statusEl.classList.remove('gre-error');
             statusEl.removeAttribute('title');
             if (state.loading) return;
             if (state.loadError) {
-                statusEl.textContent = `加载失败：${state.loadError}`;
+                statusEl.textContent = t('picker.loadError', { error: formatErrorForUi(state.loadError) });
                 statusEl.classList.add('gre-error');
                 return;
             }
-            const total = state.filtered.length === state.list.length
-                ? `${state.list.length} 个对话`
-                : `${state.filtered.length} / ${state.list.length} 个对话`;
-            const selected = state.selected.size > 0 ? ` · 已选 ${state.selected.size}` : '';
-            statusEl.textContent = total + selected + (state.listWarning ? ' · 部分项目未能读取' : '');
+            const parts = [
+                state.filtered.length === state.list.length
+                    ? t('picker.total', { count: state.list.length })
+                    : t('picker.filteredTotal', { filtered: state.filtered.length, total: state.list.length }),
+                state.selected.size > 0 ? t('picker.selectedCount', { count: state.selected.size }) : null,
+                state.listWarning ? t('picker.partialProjectsTag') : null
+            ].filter(Boolean);
+            statusEl.textContent = parts.join(' · ');
             if (state.listWarning) statusEl.title = state.listWarning;
         };
 
@@ -2411,8 +2757,9 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
                 toggleItem(index, e.shiftKey);
             });
 
-            const status = hasHistory ? STATUS_LABELS[exportStatusOf(item, history.items)] : null;
-            const meta = [status, item.projectTitle, item.is_archived ? '已归档' : null].filter(Boolean).join(' · ');
+            const status = hasHistory ? statusLabelFor(exportStatusOf(item, history.items)) : null;
+            const projectLabel = item.projectTitle ? displayProjectTitle(item.projectTitle, item.projectUntitled) : null;
+            const meta = [status, projectLabel, item.is_archived ? t('filter.archived') : null].filter(Boolean).join(' · ');
             const timeValue = item[timeField()];
             row.innerHTML = `
                 <span class="gre-box">${ICONS.check}<i></i></span>
@@ -2421,11 +2768,13 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
                     ${meta ? '<div class="gre-item-meta"></div>' : ''}
                 </div>
                 <span class="gre-item-date"></span>`;
-            row.querySelector('.gre-item-title').textContent = item.title || 'Untitled Conversation';
+            row.querySelector('.gre-item-title').textContent = displayConversationTitle(item);
             if (meta) row.querySelector('.gre-item-meta').textContent = meta;
             const date = row.querySelector('.gre-item-date');
             date.textContent = formatDate(timeValue);
-            date.title = `${timeField() === 'create_time' ? '创建' : '更新'}于 ${formatTimestamp(timeValue) || '未知'}`;
+            date.title = t(timeField() === 'create_time' ? 'picker.dateCreatedTooltip' : 'picker.dateUpdatedTooltip', {
+                date: formatTimestamp(timeValue) || t('common.unknown')
+            });
             return row;
         };
 
@@ -2435,12 +2784,12 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
             if (state.loading || state.loadError) {
                 const note = document.createElement('div');
                 note.className = 'gre-empty';
-                note.textContent = state.loading ? '正在加载…' : '对话列表加载失败。';
+                note.textContent = state.loading ? t('common.loading') : t('picker.listFailed');
                 listEl.appendChild(note);
             } else if (state.filtered.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'gre-empty';
-                empty.textContent = state.list.length === 0 ? '这里还没有对话' : '没有匹配的对话';
+                empty.textContent = state.list.length === 0 ? t('picker.empty') : t('picker.noMatches');
                 listEl.appendChild(empty);
             } else {
                 state.filtered.slice(0, state.visibleCount).forEach((item, index) => listEl.appendChild(renderRow(item, index)));
@@ -2448,7 +2797,7 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
                     const more = document.createElement('button');
                     more.type = 'button';
                     more.className = 'gre-btn gre-more';
-                    more.textContent = `再显示 ${Math.min(state.pageSize, state.filtered.length - state.visibleCount)} 个`;
+                    more.textContent = t('picker.showMore', { count: Math.min(state.pageSize, state.filtered.length - state.visibleCount) });
                     more.onclick = () => {
                         state.visibleCount = Math.min(state.visibleCount + state.pageSize, state.filtered.length);
                         renderList();
@@ -2462,21 +2811,25 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
 
         renderList();
         (async () => {
-            if (!await ensureAccessToken()) throw new Error(ACCESS_TOKEN_HINT);
+            if (!await ensureAccessToken()) throw createTokenMissingError();
             return collectConversationEntries({ mode, accountId: resolveWorkspaceId(workspaceId), session: listSession });
         })()
             .then(({ entries, problems }) => {
                 state.list = entries;
                 if (problems.length > 0) {
-                    const names = problems.map(({ folder }) => folder ? `「${folder}」` : '项目列表').join('、');
-                    state.listWarning = `${names}读取失败或不完整，列表可能缺少部分项目对话（详情见控制台）`;
-                    problems.forEach(({ folder, error }) => console.warn(`[ChatGPT Exporter] 读取 ${folder || '项目列表'} 失败:`, error));
+                    const names = problems
+                        .map(({ folder, untitled }) => folder
+                            ? t('project.quoted', { project: displayProjectTitle(folder, untitled) })
+                            : t('project.list'))
+                        .join(t('common.listSeparator'));
+                    state.listWarning = t('picker.incompleteProjects', { names });
+                    problems.forEach(({ folder, error }) => console.warn(`[ChatGPT Exporter] Failed to load ${folder || 'project list'}:`, error));
                 }
             })
             .catch(err => {
                 if (err?.cancelled) return;
-                console.error('[ChatGPT Exporter] 加载对话列表失败:', err);
-                state.loadError = err?.message || String(err);
+                console.error('[ChatGPT Exporter] Failed to load conversation list:', err);
+                state.loadError = err;
                 state.list = [];
             })
             .finally(() => {
@@ -2491,42 +2844,80 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
     function showExportDialog(options = {}) {
         if (document.getElementById('export-dialog-overlay')) return;
 
-        let space = SPACE_LABELS[options.space] ? options.space : 'personal';
+        let space = SPACE_KEYS[options.space] ? options.space : 'personal';
         let includeAttachments = Boolean(options.includeAttachments);
         let incremental = Boolean(options.incremental);
+        let initialWorkspaceId = typeof options.workspaceId === 'string' ? options.workspaceId : '';
         let teamDropdown = null;
         const { dialog, close: closeDialog } = openModal({ labelledBy: 'gre-dialog-title', onRequestClose: () => closeDialog() });
 
         dialog.innerHTML = `
             <div class="gre-head">
-                <h2 id="gre-dialog-title">导出对话</h2>
-                <button type="button" id="gre-close-btn" class="gre-icon-btn" aria-label="关闭">${ICONS.close}</button>
+                <h2 id="gre-dialog-title">${escapeHtml(t('dialog.title'))}</h2>
+                <div class="gre-head-actions">
+                    <div id="gre-lang-slot"></div>
+                    <button type="button" id="gre-close-btn" class="gre-icon-btn" aria-label="${escapeHtml(t('common.close'))}">${ICONS.close}</button>
+                </div>
             </div>
             <div class="gre-body">
-                <div class="gre-seg" role="radiogroup" aria-label="导出范围">
-                    <button type="button" role="radio" data-space="personal">个人</button>
-                    <button type="button" role="radio" data-space="project">项目</button>
-                    <button type="button" role="radio" data-space="team">团队</button>
+                <div class="gre-seg" role="radiogroup" aria-label="${escapeHtml(t('dialog.scopeAria'))}">
+                    <button type="button" role="radio" data-space="personal">${escapeHtml(t('space.personal'))}</button>
+                    <button type="button" role="radio" data-space="project">${escapeHtml(t('space.project'))}</button>
+                    <button type="button" role="radio" data-space="team">${escapeHtml(t('space.team'))}</button>
                 </div>
                 <div id="gre-team-field" hidden></div>
                 <div class="gre-rows">
-                    ${toggleHtml('include-attachments', '包含附件', includeAttachments)}
-                    ${toggleHtml('incremental-export', '仅导出有变化的对话', incremental)}
+                    ${toggleHtml('include-attachments', t('dialog.includeAttachments'), includeAttachments)}
+                    ${toggleHtml('incremental-export', t('dialog.incremental'), incremental)}
                 </div>
                 <div id="gre-history-row" class="gre-history" hidden>
                     <span id="gre-history-text" class="gre-count"></span>
-                    <button type="button" id="clear-history-btn" class="gre-link">清除</button>
+                    <button type="button" id="clear-history-btn" class="gre-link">${escapeHtml(t('history.clear'))}</button>
                 </div>
             </div>
             <div class="gre-foot">
                 <span class="gre-spacer"></span>
-                <button type="button" id="open-picker-btn" class="gre-btn">选择对话</button>
-                <button type="button" id="export-all-btn" class="gre-btn gre-btn-primary">导出全部</button>
+                <button type="button" id="open-picker-btn" class="gre-btn">${escapeHtml(t('dialog.selectConversations'))}</button>
+                <button type="button" id="export-all-btn" class="gre-btn gre-btn-primary">${escapeHtml(t('dialog.exportAll'))}</button>
             </div>`;
 
         const $ = selector => dialog.querySelector(selector);
         const teamField = $('#gre-team-field');
         const historyRow = $('#gre-history-row');
+
+        const browserLocale = detectBrowserLocale();
+        const langOptions = [
+            { value: 'auto', label: t('lang.auto', { language: LOCALE_META[browserLocale]?.name || browserLocale }) },
+            ...SUPPORTED_LOCALES.map(code => ({ value: code, label: LOCALE_META[code]?.name || code }))
+        ];
+        const langDropdown = createDropdown({
+            id: 'gre-lang-select',
+            className: 'gre-lang-dd',
+            alignRight: true,
+            ariaLabel: t('lang.label'),
+            value: localePreference,
+            options: langOptions,
+            renderValue: () => {
+                const activeCode = getLocale();
+                const shortLabel = LOCALE_META[activeCode]?.short || activeCode.toUpperCase();
+                return `<span class="gre-lang-value">${ICONS.globe}<span>${escapeHtml(shortLabel)}</span></span>`;
+            },
+            renderOption: option => escapeHtml(option.label),
+            onChange: nextLocale => {
+                const currentWorkspace = teamDropdown ? teamDropdown.value : ($('#team-id-input')?.value || '');
+                setLocalePreference(nextLocale);
+                refreshFabLocale();
+                closeDialog();
+                showExportDialog({
+                    space,
+                    includeAttachments,
+                    incremental,
+                    workspaceId: currentWorkspace,
+                    focusSelector: '#gre-lang-select'
+                });
+            }
+        });
+        $('#gre-lang-slot').appendChild(langDropdown.el);
 
         const renderTeamField = () => {
             teamDropdown = null;
@@ -2534,25 +2925,31 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
             if (space !== 'team') return;
             const detectedIds = detectAllWorkspaceIds();
             teamField.innerHTML = `
-                <div class="gre-field"><span class="gre-field-label">工作区</span></div>
+                <div class="gre-field"><span class="gre-field-label">${escapeHtml(t('dialog.workspaceLabel'))}</span></div>
                 <div id="team-id-error" class="gre-error" role="alert" style="margin-top: 6px;" hidden></div>`;
             const row = teamField.querySelector('.gre-field');
             if (detectedIds.length > 0) {
+                const selectedId = detectedIds.includes(initialWorkspaceId) ? initialWorkspaceId : detectedIds[0];
                 teamDropdown = createDropdown({
                     id: 'team-id-select',
                     label: '',
-                    value: detectedIds[0],
+                    value: selectedId,
                     options: detectedIds.map(id => ({ value: id, label: id })),
                     renderValue: option => `<span class="gre-mono">${escapeHtml(option.label)}</span>`,
-                    onChange: renderHistory
+                    onChange: value => {
+                        initialWorkspaceId = value;
+                        renderHistory();
+                    }
                 });
                 row.appendChild(teamDropdown.el);
             } else {
                 const input = document.createElement('input');
                 input.id = 'team-id-input';
                 input.className = 'gre-input';
-                input.placeholder = '没有检测到，请粘贴工作区 ID';
+                input.placeholder = t('dialog.workspacePlaceholder');
+                input.value = initialWorkspaceId;
                 input.autocomplete = 'off';
+                input.oninput = () => { initialWorkspaceId = input.value; };
                 row.appendChild(input);
             }
         };
@@ -2566,11 +2963,11 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
             if (!incremental) return;
             const canResolve = space !== 'team' || teamDropdown;
             const history = canResolve ? loadExportHistory(currentAccountId()) : { items: {}, lastExportAt: null };
-            $('#gre-history-text').textContent = canResolve ? describeExportHistory(history) : '填写工作区 ID 后按该工作区的记录判断';
+            $('#gre-history-text').textContent = canResolve ? describeExportHistory(history) : t('history.workspaceHint');
             const clearBtn = $('#clear-history-btn');
             clearBtn.hidden = Object.keys(history.items).length === 0;
             clearBtn.disabled = false;
-            clearBtn.textContent = '清除';
+            clearBtn.textContent = t('history.clear');
         }
 
         const selectSpace = value => {
@@ -2587,7 +2984,7 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
             const value = teamDropdown ? teamDropdown.value : $('#team-id-input')?.value.trim();
             if (value) return value;
             const errorEl = $('#team-id-error');
-            errorEl.textContent = '请填写工作区 ID';
+            errorEl.textContent = t('dialog.workspaceRequired');
             errorEl.hidden = false;
             $('#team-id-input')?.focus();
             return undefined;
@@ -2602,7 +2999,7 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
             renderHistory();
         });
         $('#clear-history-btn').onclick = () => {
-            if (!confirm('清除后，下一次增量导出会重新导出这个空间的全部对话。确定清除吗？')) return;
+            if (!confirm(t('history.confirmClear'))) return;
             clearExportHistory(currentAccountId());
             renderHistory();
         };
@@ -2622,7 +3019,7 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
 
         selectSpace(space);
         dialog.tabIndex = -1;
-        dialog.focus();
+        (options.focusSelector ? $(options.focusSelector) : null)?.focus() || dialog.focus();
     }
     // --- 脚本启动 ---
     // Chrome 扩展版不常驻悬浮按钮（入口是工具栏弹窗），构建时会去掉这一段；
@@ -2660,10 +3057,10 @@ html.dark .gre-seg button[aria-checked="true"] { background: var(--gre-elev); }
             if (data.action === 'OPEN_DIALOG') {
                 api.showDialog();
             } else {
-                console.warn('[ChatGPT Exporter] 未知命令:', data.action);
+                console.warn('[ChatGPT Exporter] Unknown command:', data.action);
             }
         } catch (err) {
-            console.error('[ChatGPT Exporter] 处理命令失败:', err);
+            console.error('[ChatGPT Exporter] Failed to handle command:', err);
         }
     });
 

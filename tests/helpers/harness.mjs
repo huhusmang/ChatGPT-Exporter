@@ -158,7 +158,7 @@ export async function waitForResult(env, count = 1) {
     };
 }
 
-export function loadExporter({ api = new FakeChatGPT(), extension = false } = {}) {
+export function loadExporter({ api = new FakeChatGPT(), extension = false, locale = 'zh-CN', languages = null, storage = null } = {}) {
     const virtualConsole = new VirtualConsole();
     const logs = [];
     virtualConsole.on('jsdomError', error => {
@@ -175,6 +175,21 @@ export function loadExporter({ api = new FakeChatGPT(), extension = false } = {}
         virtualConsole
     });
     const { window } = dom;
+    const resolvedLanguages = Array.isArray(languages) && languages.length > 0 ? languages : [locale];
+    const primaryLanguage = resolvedLanguages[0] || locale;
+    Object.defineProperty(window.navigator, 'language', {
+        configurable: true,
+        get: () => primaryLanguage
+    });
+    Object.defineProperty(window.navigator, 'languages', {
+        configurable: true,
+        get: () => Object.freeze([...resolvedLanguages])
+    });
+    if (storage) {
+        for (const [key, value] of Object.entries(storage)) {
+            window.localStorage.setItem(key, String(value));
+        }
+    }
     const alerts = [];
     const confirms = [];
     const downloads = [];

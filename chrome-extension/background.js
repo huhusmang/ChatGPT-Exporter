@@ -1,5 +1,6 @@
 import { ALARM_NAME, DEFAULT_SETTINGS, normalizeSettings, calculateNextTrigger } from './utils/schedule.js';
 import { storage } from './utils/chrome-helpers.js';
+import { t } from './utils/i18n.js';
 
 chrome.runtime.onInstalled.addListener(async () => {
     const settings = await ensureSettings();
@@ -66,8 +67,8 @@ async function handleAlarm(settings) {
     const notificationId = `${ALARM_NAME}-${Date.now()}`;
     chrome.notifications.create(notificationId, {
         type: 'basic',
-        title: 'ChatGPT 导出提醒',
-        message: `到${normalized.frequency === 'weekly' ? '每周' : '每日'}导出时间啦，打开扩展手动导出即可。`,
+        title: t('notify_title'),
+        message: t(normalized.frequency === 'weekly' ? 'notify_weekly' : 'notify_daily'),
         iconUrl: 'icons/icon128.png',
         priority: 1
     }, () => chrome.runtime.lastError);

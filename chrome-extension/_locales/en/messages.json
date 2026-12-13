@@ -1,0 +1,111 @@
+{
+  "ext_description": {
+    "message": "Export ChatGPT conversations with visible uploads and generated files as JSON+Markdown ZIP backups."
+  },
+  "popup_loading_schedule": {
+    "message": "Loading schedule…"
+  },
+  "popup_schedule_off": {
+    "message": "Scheduled reminders are off"
+  },
+  "popup_next_reminder": {
+    "message": "Next reminder: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_reminder_note": {
+    "message": "Reminders notify you only and do not auto-export."
+  },
+  "popup_export_btn": {
+    "message": "Export"
+  },
+  "popup_hint": {
+    "message": "Open chatgpt.com first, then export."
+  },
+  "popup_open_options": {
+    "message": "Settings"
+  },
+  "popup_update_available": {
+    "message": "New version v$LATEST$ available (current v$CURRENT$) — click to view",
+    "placeholders": {
+      "latest": {
+        "content": "$1"
+      },
+      "current": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_connect_failed": {
+    "message": "Could not connect to the page script. Refresh the ChatGPT page and try again."
+  },
+  "options_page_title": {
+    "message": "ChatGPT Exporter Settings"
+  },
+  "options_heading": {
+    "message": "Export & Reminder Settings"
+  },
+  "options_frequency_label": {
+    "message": "Reminder frequency"
+  },
+  "options_frequency_off": {
+    "message": "Off"
+  },
+  "options_frequency_daily": {
+    "message": "Daily"
+  },
+  "options_frequency_weekly": {
+    "message": "Weekly"
+  },
+  "options_time_label": {
+    "message": "Reminder time"
+  },
+  "options_weekday_label": {
+    "message": "Reminder day (weekly)"
+  },
+  "options_weekday_mon": {
+    "message": "Monday"
+  },
+  "options_weekday_tue": {
+    "message": "Tuesday"
+  },
+  "options_weekday_wed": {
+    "message": "Wednesday"
+  },
+  "options_weekday_thu": {
+    "message": "Thursday"
+  },
+  "options_weekday_fri": {
+    "message": "Friday"
+  },
+  "options_weekday_sat": {
+    "message": "Saturday"
+  },
+  "options_weekday_sun": {
+    "message": "Sunday"
+  },
+  "options_save_btn": {
+    "message": "Save settings"
+  },
+  "options_reset_btn": {
+    "message": "Reset to defaults"
+  },
+  "options_saved": {
+    "message": "Settings saved and schedule updated."
+  },
+  "options_reset_done": {
+    "message": "Defaults restored."
+  },
+  "notify_title": {
+    "message": "ChatGPT Export Reminder"
+  },
+  "notify_daily": {
+    "message": "Time for your daily ChatGPT export. Open the extension to export."
+  },
+  "notify_weekly": {
+    "message": "Time for your weekly ChatGPT export. Open the extension to export."
+  }
+}

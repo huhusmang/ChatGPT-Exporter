@@ -35,7 +35,7 @@ export async function findNewerRelease(currentVersion) {
         }
         return latest.version && compareVersions(latest.version, currentVersion) > 0 ? latest : null;
     } catch (error) {
-        console.warn('检查更新失败:', error);
+        console.warn('[ChatGPT Exporter] Update check failed:', error);
         return null;
     }
 }

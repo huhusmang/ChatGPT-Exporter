@@ -13,6 +13,7 @@
 - 🛡️ 单个对话失败不影响其他对话，问题记录在 ZIP 内的错误报告中
 - ⏳ 遇到限流自动等待重试；导出过程中可以随时停止
 - 🌓 界面跟随 ChatGPT 的深色模式，窄屏可用
+- 🌐 多语言界面支持（简体中文 / English / Deutsch），自动跟随浏览器语言，也支持在弹窗右上角手动切换
 - ⏰ Chrome 扩展支持定时提醒导出，并提示新版本
 
 ## 使用方法
@@ -116,9 +117,11 @@ A: 确认你有该工作区的访问权限，并且已正确选择工作区 ID�
 ### 项目结构
 
 - `Tampermonkey.js`：唯一的源码，同时作为油猴脚本发布
+- `locales/`：多语言词典（唯一数据源），`npm run build` 会自动校验并同步到脚本与 Chrome 扩展 `_locales/`
 - `chrome-extension/exporter.user.js`：由构建脚本从 `Tampermonkey.js` 生成，**不要手动修改**
+- `chrome-extension/_locales/`：由构建脚本从 `locales/` 生成，**不要手动修改**
 - `chrome-extension/`：扩展的其余部分（弹窗、设置页、定时提醒、注入脚本）
-- `scripts/`：构建和版本号脚本
+- `scripts/`：构建、词典校验和版本号脚本
 - `tests/`：基于 jsdom 的端到端测试，用假的 ChatGPT 接口驱动真实的导出流程
 
 ### 扩展的工作方式
@@ -142,12 +145,12 @@ A: 确认你有该工作区的访问权限，并且已正确选择工作区 ID�
 
 ```bash
 npm install
-npm run build   # 修改 Tampermonkey.js 后重新生成扩展脚本
+npm run build   # 校验 locales/ 并同步生成 Tampermonkey 内嵌词典、扩展脚本和 _locales/
 npm test        # 运行测试
-npm run check   # 检查生成文件是否最新、版本号是否一致，并运行测试（CI 同样执行）
+npm run check   # 检查词典与生成文件是否最新、版本号是否一致，并运行测试（CI 同样执行）
 ```
 
-只在 `Tampermonkey.js` 中修改代码，然后运行 `npm run build`。只有油猴脚本需要的代码用 `// @build:userscript-only-start` 和 `// @build:userscript-only-end` 包起来，构建扩展版时会被去掉。
+只在 `Tampermonkey.js` 和 `locales/*.json` 中修改代码与文案，然后运行 `npm run build`。新增一种语言只需复制 `locales/en.json` 为对应的 BCP 47 文件（如 `locales/ja.json`），翻译后运行 `npm run build && npm run check` 即可。只有油猴脚本需要的代码用 `// @build:userscript-only-start` 和 `// @build:userscript-only-end` 包起来，构建扩展版时会被去掉。
 
 发布新版本：
 

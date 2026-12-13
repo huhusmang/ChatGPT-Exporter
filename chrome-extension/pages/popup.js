@@ -1,6 +1,7 @@
 import { normalizeSettings, calculateNextTrigger } from '../utils/schedule.js';
 import { storage, tabs } from '../utils/chrome-helpers.js';
 import { findNewerRelease } from '../utils/update-check.js';
+import { applyI18n, t } from '../utils/i18n.js';
 
 const EXPECTED_EXPORTER_VERSION = chrome.runtime.getManifest().version;
 
@@ -13,6 +14,7 @@ const updateNoteEl = document.getElementById('update-note');
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
+    applyI18n();
     const { settings } = await storage.get('settings');
     const normalized = normalizeSettings(settings);
     renderSchedule(normalized);
@@ -25,7 +27,7 @@ async function init() {
 async function renderUpdateNote() {
     const release = await findNewerRelease(EXPECTED_EXPORTER_VERSION);
     if (!release) return;
-    updateNoteEl.textContent = `发现新版本 v${release.version}（当前 v${EXPECTED_EXPORTER_VERSION}），点击查看并下载`;
+    updateNoteEl.textContent = t('popup_update_available', [release.version, EXPECTED_EXPORTER_VERSION]);
     updateNoteEl.hidden = false;
     updateNoteEl.addEventListener('click', (event) => {
         event.preventDefault();
@@ -36,12 +38,12 @@ async function renderUpdateNote() {
 function renderSchedule(settings) {
     const nextTrigger = calculateNextTrigger(settings);
     if (!nextTrigger) {
-        nextRunEl.textContent = '未启用定时提醒';
+        nextRunEl.textContent = t('popup_schedule_off');
     } else {
         const date = new Date(nextTrigger);
-        nextRunEl.textContent = `下次提醒：${date.toLocaleString()}`;
+        nextRunEl.textContent = t('popup_next_reminder', [date.toLocaleString()]);
     }
-    reminderNoteEl.textContent = '提醒只负责通知，不会自动导出';
+    reminderNoteEl.textContent = t('popup_reminder_note');
 }
 
 async function openDialog() {
@@ -59,7 +61,7 @@ async function openDialog() {
         if (response?.version === EXPECTED_EXPORTER_VERSION) return;
     } catch (error) {
         if (!isNoReceiverError(error)) {
-            console.warn('Failed to reach content scripts, retrying after injection...', error);
+            console.warn('[ChatGPT Exporter] Failed to reach content scripts, retrying after injection...', error);
         }
     }
 
@@ -71,11 +73,11 @@ async function openDialog() {
         await new Promise(resolve => setTimeout(resolve, 400));
         const response = await tabs.sendMessage(tab.id, { type: 'OPEN_EXPORT_DIALOG' });
         if (response?.version !== EXPECTED_EXPORTER_VERSION) {
-            throw new Error(`页面仍在运行旧版导出器 (${response?.version || 'unknown'})`);
+            throw new Error(`Page is still running an older exporter (${response?.version || 'unknown'})`);
         }
     } catch (retryError) {
-        alert('无法连接到页面脚本。请尝试刷新 ChatGPT 页面后再试。');
-        console.error('Retry failed:', retryError);
+        alert(t('popup_connect_failed'));
+        console.error('[ChatGPT Exporter] Retry failed:', retryError);
     }
 }
 
@@ -84,10 +86,9 @@ async function getActiveChatGPTTab() {
     const url = tab?.url || '';
     const isChatGPT = /^https:\/\/(.*\.)?chatgpt\.com/.test(url);
     const isOpenAI = /^https:\/\/(.*\.)?chat\.openai\.com/.test(url);
-    
+
     if (tab && (isChatGPT || isOpenAI)) {
         return tab;
     }
     return null;
 }
-

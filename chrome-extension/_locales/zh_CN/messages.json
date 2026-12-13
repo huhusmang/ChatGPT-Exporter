@@ -1,0 +1,111 @@
+{
+  "ext_description": {
+    "message": "将 ChatGPT 对话及可见附件导出为 JSON + Markdown ZIP 备份。"
+  },
+  "popup_loading_schedule": {
+    "message": "计划状态加载中…"
+  },
+  "popup_schedule_off": {
+    "message": "未启用定时提醒"
+  },
+  "popup_next_reminder": {
+    "message": "下次提醒：$TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_reminder_note": {
+    "message": "提醒只负责通知，不会自动导出"
+  },
+  "popup_export_btn": {
+    "message": "导出"
+  },
+  "popup_hint": {
+    "message": "请先打开 chatgpt.com，再导出"
+  },
+  "popup_open_options": {
+    "message": "打开设置"
+  },
+  "popup_update_available": {
+    "message": "发现新版本 v$LATEST$（当前 v$CURRENT$），点击查看并下载",
+    "placeholders": {
+      "latest": {
+        "content": "$1"
+      },
+      "current": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_connect_failed": {
+    "message": "无法连接到页面脚本。请尝试刷新 ChatGPT 页面后再试。"
+  },
+  "options_page_title": {
+    "message": "ChatGPT Exporter 设置"
+  },
+  "options_heading": {
+    "message": "导出与提醒设置"
+  },
+  "options_frequency_label": {
+    "message": "提醒频率"
+  },
+  "options_frequency_off": {
+    "message": "关闭"
+  },
+  "options_frequency_daily": {
+    "message": "每天"
+  },
+  "options_frequency_weekly": {
+    "message": "每周"
+  },
+  "options_time_label": {
+    "message": "提醒时间"
+  },
+  "options_weekday_label": {
+    "message": "提醒日（周模式）"
+  },
+  "options_weekday_mon": {
+    "message": "周一"
+  },
+  "options_weekday_tue": {
+    "message": "周二"
+  },
+  "options_weekday_wed": {
+    "message": "周三"
+  },
+  "options_weekday_thu": {
+    "message": "周四"
+  },
+  "options_weekday_fri": {
+    "message": "周五"
+  },
+  "options_weekday_sat": {
+    "message": "周六"
+  },
+  "options_weekday_sun": {
+    "message": "周日"
+  },
+  "options_save_btn": {
+    "message": "保存设置"
+  },
+  "options_reset_btn": {
+    "message": "恢复默认"
+  },
+  "options_saved": {
+    "message": "已保存并重新调度"
+  },
+  "options_reset_done": {
+    "message": "已恢复默认设置"
+  },
+  "notify_title": {
+    "message": "ChatGPT 导出提醒"
+  },
+  "notify_daily": {
+    "message": "到每日导出时间啦，打开扩展手动导出即可。"
+  },
+  "notify_weekly": {
+    "message": "到每周导出时间啦，打开扩展手动导出即可。"
+  }
+}

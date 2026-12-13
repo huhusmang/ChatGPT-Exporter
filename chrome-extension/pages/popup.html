@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <title>ChatGPT Exporter</title>
@@ -10,18 +10,17 @@
         <h1>ChatGPT Exporter</h1>
         <a id="update-note" class="update-note" href="#" hidden></a>
         <section id="schedule-state">
-            <p id="next-run">计划状态加载中...</p>
+            <p id="next-run" data-i18n="popup_loading_schedule">Loading schedule…</p>
             <p id="reminder-note" class="note"></p>
         </section>
         <div class="actions">
-            <button id="open-dialog-btn">导出</button>
+            <button id="open-dialog-btn" data-i18n="popup_export_btn">Export</button>
         </div>
-        <p class="hint">请先打开 chatgpt.com，再导出</p>
+        <p class="hint" data-i18n="popup_hint">Open chatgpt.com first, then export.</p>
         <footer>
-            <button id="open-options-btn" class="link-btn">打开设置</button>
+            <button id="open-options-btn" class="link-btn" data-i18n="popup_open_options">Settings</button>
         </footer>
     </main>
     <script type="module" src="popup.js"></script>
 </body>
 </html>
-

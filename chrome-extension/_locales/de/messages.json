@@ -1,0 +1,111 @@
+{
+  "ext_description": {
+    "message": "ChatGPT-Chats inkl. sichtbarer Uploads und erzeugter Dateien als JSON+Markdown-ZIP sichern."
+  },
+  "popup_loading_schedule": {
+    "message": "Zeitplan wird geladen…"
+  },
+  "popup_schedule_off": {
+    "message": "Geplante Erinnerungen sind aus"
+  },
+  "popup_next_reminder": {
+    "message": "Nächste Erinnerung: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "popup_reminder_note": {
+    "message": "Erinnerungen benachrichtigen nur und starten keinen automatischen Export."
+  },
+  "popup_export_btn": {
+    "message": "Exportieren"
+  },
+  "popup_hint": {
+    "message": "Öffne zuerst chatgpt.com und starte dann den Export."
+  },
+  "popup_open_options": {
+    "message": "Einstellungen"
+  },
+  "popup_update_available": {
+    "message": "Neue Version v$LATEST$ verfügbar (aktuell v$CURRENT$) – zum Ansehen klicken",
+    "placeholders": {
+      "latest": {
+        "content": "$1"
+      },
+      "current": {
+        "content": "$2"
+      }
+    }
+  },
+  "popup_connect_failed": {
+    "message": "Verbindung zum Seitenskript fehlgeschlagen. Bitte die ChatGPT-Seite neu laden und erneut versuchen."
+  },
+  "options_page_title": {
+    "message": "ChatGPT Exporter – Einstellungen"
+  },
+  "options_heading": {
+    "message": "Export- & Erinnerungseinstellungen"
+  },
+  "options_frequency_label": {
+    "message": "Erinnerungshäufigkeit"
+  },
+  "options_frequency_off": {
+    "message": "Aus"
+  },
+  "options_frequency_daily": {
+    "message": "Täglich"
+  },
+  "options_frequency_weekly": {
+    "message": "Wöchentlich"
+  },
+  "options_time_label": {
+    "message": "Erinnerungszeit"
+  },
+  "options_weekday_label": {
+    "message": "Erinnerungstag (wöchentlich)"
+  },
+  "options_weekday_mon": {
+    "message": "Montag"
+  },
+  "options_weekday_tue": {
+    "message": "Dienstag"
+  },
+  "options_weekday_wed": {
+    "message": "Mittwoch"
+  },
+  "options_weekday_thu": {
+    "message": "Donnerstag"
+  },
+  "options_weekday_fri": {
+    "message": "Freitag"
+  },
+  "options_weekday_sat": {
+    "message": "Samstag"
+  },
+  "options_weekday_sun": {
+    "message": "Sonntag"
+  },
+  "options_save_btn": {
+    "message": "Einstellungen speichern"
+  },
+  "options_reset_btn": {
+    "message": "Zurücksetzen"
+  },
+  "options_saved": {
+    "message": "Einstellungen gespeichert und Zeitplan aktualisiert."
+  },
+  "options_reset_done": {
+    "message": "Standardeinstellungen wiederhergestellt."
+  },
+  "notify_title": {
+    "message": "ChatGPT-Exporterinnerung"
+  },
+  "notify_daily": {
+    "message": "Zeit für deinen täglichen ChatGPT-Export. Öffne die Erweiterung zum Exportieren."
+  },
+  "notify_weekly": {
+    "message": "Zeit für deinen wöchentlichen ChatGPT-Export. Öffne die Erweiterung zum Exportieren."
+  }
+}
